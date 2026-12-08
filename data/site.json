@@ -61,20 +61,20 @@
             }
           },
           {
-            "title": "It Could happen to You",
+            "title": "The Girl from Ipanema",
             "performers": [
-              {"name": "馬茨", "instrument": "大提琴"},
-              {"name": "楊宗錞", "instrument": "口風琴"},
-              {"name": "程柏諺", "instrument": "吉他"},
-              {"name": "許賀晴", "instrument": "鋼琴"},
-              {"name": "蕭赫", "instrument": "貝斯"},
+              {"name": "吳乘宇", "instrument": "薩克斯風"},
+              {"name": "邱美慈", "instrument": "中提琴"},
+              {"name": "蕭赫", "instrument": "吉他"},
+              {"name": "黃君翰", "instrument": "鋼琴"},
+              {"name": "蔡佾珊", "instrument": "貝斯"},
               {"name": "呂其霖", "instrument": "鼓"}
             ],
             "album": {
-              "title": "Chet Baker Sings: It Could Happen to You",
-              "artist": "Chet Baker",
-              "url": "https://www.youtube.com/watch?v=xqwZJwakaIk",
-              "cover": "assets/albums/happen.webp"
+              "title": "Getz/Gilberto",
+              "artist": "Stan Getz & João Gilberto",
+              "url": "https://www.youtube.com/watch?v=V_pexBDOI4o",
+              "cover": "assets/albums/ipanema.webp"
             }
           },
           {
@@ -94,7 +94,40 @@
             }
           },
           {
-            "title": "Besame mucho",
+            "title": "Take Five",
+            "performers": [
+              {"name": "林奕銘", "instrument": "薩克斯風"},
+              {"name": "李尹瑄", "instrument": "口風琴"},
+              {"name": "何懿軒", "instrument": "鋼琴"},
+              {"name": "邱美慈", "instrument": "貝斯"},
+              {"name": "呂其霖", "instrument": "鼓"}
+            ],
+            "album": {
+              "title": "Time Out",
+              "artist": "The Dave Brubeck Quartet",
+              "url": "https://www.youtube.com/watch?v=-DHuW1h1wHw",
+              "cover": "assets/albums/take-five.webp"
+            }
+          },
+          {
+            "title": "It Could Happen to You",
+            "performers": [
+              {"name": "馬茨", "instrument": "大提琴"},
+              {"name": "楊宗錞", "instrument": "口風琴"},
+              {"name": "程柏諺", "instrument": "吉他"},
+              {"name": "許賀晴", "instrument": "鋼琴"},
+              {"name": "蕭赫", "instrument": "貝斯"},
+              {"name": "呂其霖", "instrument": "鼓"}
+            ],
+            "album": {
+              "title": "Chet Baker Sings: It Could Happen to You",
+              "artist": "Chet Baker",
+              "url": "https://www.youtube.com/watch?v=xqwZJwakaIk",
+              "cover": "assets/albums/happen.webp"
+            }
+          },
+          {
+            "title": "Bésame Mucho",
             "performers": [
               {"name": "邱美慈", "instrument": "中提琴"},
               {"name": "洪軾凱", "instrument": "半音階口琴"},
@@ -107,40 +140,6 @@
               "artist": "Wes Montgomery",
               "url": "https://www.youtube.com/watch?v=jHjvkOK7VFk",
               "cover": "assets/albums/besame.webp"
-            }
-          },
-          {
-            "title": "The Girl From Ipanema",
-            "performers": [
-              {"name": "吳乘宇", "instrument": "薩克斯風"},
-              {"name": "邱美慈", "instrument": "中提琴"},
-              {"name": "蕭赫", "instrument": "吉他"},
-              {"name": "黃君翰", "instrument": "鋼琴"},
-              {"name": "蔡佾珊", "instrument": "貝斯"},
-              {"name": "呂其霖", "instrument": "鼓"}
-            ],
-            "album": {
-              "title": "Getz/Gilberto",
-              "artist": "Stan Getz & João Gilberto",
-              "url": "https://www.youtube.com/watch?v=V_pexBDOI4o",
-              "cover": "assets/albums/ipanema.webp"
-            }
-          },
-          {
-            "title": "Have You Met Miss Jones",
-            "performers": [
-              {"name": "許賀晴", "instrument": "人聲"},
-              {"name": "林奕銘", "instrument": "薩克斯風"},
-              {"name": "程柏諺", "instrument": "吉他"},
-              {"name": "李尹瑄", "instrument": "鋼琴"},
-              {"name": "黃君翰", "instrument": "電貝斯"},
-              {"name": "呂其霖", "instrument": "鼓"}
-            ],
-            "album": {
-              "title": "We Get Requests",
-              "artist": "Oscar Peterson Trio",
-              "url": "https://www.youtube.com/watch?v=0gjUhFbp3XE",
-              "cover": "assets/albums/jones.webp"
             }
           },
           {
@@ -160,19 +159,20 @@
             }
           },
           {
-            "title": "Take Five",
+            "title": "Have You Met Miss Jones?",
             "performers": [
+              {"name": "許賀晴", "instrument": "人聲"},
               {"name": "林奕銘", "instrument": "薩克斯風"},
-              {"name": "李尹瑄", "instrument": "口風琴"},
-              {"name": "何懿軒", "instrument": "鋼琴"},
-              {"name": "邱美慈", "instrument": "貝斯"},
+              {"name": "程柏諺", "instrument": "吉他"},
+              {"name": "李尹瑄", "instrument": "鋼琴"},
+              {"name": "黃君翰", "instrument": "電貝斯"},
               {"name": "呂其霖", "instrument": "鼓"}
             ],
             "album": {
-              "title": "Time Out",
-              "artist": "The Dave Brubeck Quartet",
-              "url": "https://www.youtube.com/watch?v=-DHuW1h1wHw",
-              "cover": "assets/albums/take-five.webp"
+              "title": "We Get Requests",
+              "artist": "Oscar Peterson Trio",
+              "url": "https://www.youtube.com/watch?v=0gjUhFbp3XE",
+              "cover": "assets/albums/jones.webp"
             }
           },
           {
