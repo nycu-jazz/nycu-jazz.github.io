@@ -1,0 +1,408 @@
+/* Jazz Lab：沿用 site.css 的色彩與字體變數，主角是鍵盤。 */
+
+:root {
+  --ivory: #e9e3d3;
+  --ivory-shadow: #c9c1ad;
+  --ebony: #1b1a17;
+  --steel: #8fb3c9;      /* 右手 */
+  --good: #c9ae6c;       /* 和弦音：沿用 brass */
+  --tense: #8fb3c9;      /* 音階內的延伸音 */
+  --out: #c46a5a;        /* 音階外 */
+}
+
+.lab-hero { padding-block: clamp(3rem, 8vw, 5.5rem) clamp(1.5rem, 4vw, 2.5rem); }
+.lab-hero h1 {
+  font-family: var(--display);
+  font-weight: 200;
+  font-size: clamp(2.4rem, 7vw, 4.5rem);
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+.lab-hero p { margin-top: 1rem; max-width: 80em; color: var(--muted); }
+
+.lab-stage [hidden] { display: none !important; }
+
+/* ---------- 入口頁 ---------- */
+
+.lab-list { border-top: 1px solid var(--line-strong); }
+.lab-list li { border-bottom: 1px solid var(--line); }
+.lab-list a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1.5rem;
+  padding-block: 1.5rem;
+  text-decoration: none;
+}
+.lab-list b { font-family: var(--display); font-weight: 300; font-size: clamp(1.5rem, 3.5vw, 2.1rem); line-height: 1.25; }
+.lab-list span { grid-column: 1; color: var(--muted); }
+.lab-list em { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-style: normal; color: var(--brass); white-space: nowrap; }
+.lab-list a:hover b { color: var(--brass); }
+
+/* ---------- 工作台 ---------- */
+
+.lab-stage { padding-bottom: var(--section); }
+
+.lab-tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--line-strong); margin-bottom: 1.75rem; }
+.lab-tabs button {
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.lab-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--brass); }
+
+button.btn { background: transparent; color: var(--text); font-family: inherit; cursor: pointer; }
+button.btn.primary { background: var(--brass); color: #000; }
+button.btn.primary:hover { background: transparent; color: var(--brass); }
+
+.lab-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem 1.5rem; }
+.lab-controls label { display: grid; gap: 0.3rem; font-size: 0.875rem; color: var(--muted); }
+.lab-controls select,
+.lab-controls input[type="range"] { font: inherit; color: var(--text); }
+.lab-controls select {
+  min-height: 2.75rem;
+  padding: 0.4rem 2rem 0.4rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+.lab-controls .check { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; color: var(--text); font-size: 0.9375rem; }
+.lab-controls input[type="range"] { accent-color: var(--brass); width: 10rem; }
+.lab-controls output { color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* 和弦大字：整頁最顯眼的文字，用 display 字體 */
+.big-chord {
+  margin-top: 0.5rem;
+  font-family: var(--display);
+  font-weight: 200;
+  font-size: clamp(2.6rem, 9vw, 5rem);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.lab-context { color: var(--brass); font-family: var(--serif); font-style: italic; }
+.lab-note { margin-top: 0.75rem; max-width: 40em; color: var(--muted); }
+.lab-feedback { margin-top: 1rem; max-width: 40em; min-height: 1.85em; }
+.lab-score { margin-top: 0.75rem; color: var(--muted); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+
+.choices { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.5rem; }
+.choice {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.choice:hover:not(:disabled), .choice[aria-pressed="true"] { border-color: var(--brass); color: var(--brass); }
+.choice:disabled { cursor: default; opacity: 0.55; }
+.choice.is-correct { opacity: 1; border-color: var(--brass); background: var(--brass); color: #000; }
+.choice.is-wrong { opacity: 1; border-color: var(--out); color: var(--out); }
+
+.jam-chart {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 1.75rem;
+  border-left: 1px solid var(--line-strong);
+}
+.jam-chart li {
+  display: grid;
+  padding: 0.6rem 0.75rem;
+  border-right: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
+  transition: background-color 0.15s;
+}
+.jam-chart b { font-family: var(--display); font-weight: 300; font-size: 1.25rem; }
+.jam-chart small { color: var(--muted); font-size: 0.75rem; line-height: 1.4; }
+.jam-chart li.is-now { background: rgba(201, 174, 108, 0.16); }
+.jam-chart li.is-now b { color: var(--brass); }
+
+/* ---------- 鍵盤 ---------- */
+
+.lab-kb {
+  margin-top: 2rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 0.5rem;
+}
+.kb {
+  position: relative;
+  height: clamp(9rem, 22vw, 12.5rem);
+  min-width: calc(var(--whites) * 2.1rem);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.kb-key {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0 0.55rem;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  touch-action: pan-x;
+  -webkit-tap-highlight-color: transparent;
+}
+.kb-white {
+  height: 100%;
+  background: var(--ivory);
+  border-right: 1px solid var(--ivory-shadow);
+  border-radius: 0 0 4px 4px;
+  color: #2a2722;
+  z-index: 1;
+}
+.kb-black {
+  height: 62%;
+  background: var(--ebony);
+  border: 1px solid #000;
+  border-top: 0;
+  border-radius: 0 0 3px 3px;
+  color: var(--text);
+  z-index: 2;
+}
+.kb-label { font-size: 0.75rem; font-weight: 500; line-height: 1; min-height: 1em; }
+.kb-c { position: absolute; bottom: 0.15rem; font-size: 0.625rem; color: #8a8476; }
+.kb-black .kb-c { display: none; }
+.kb-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; visibility: hidden; }
+.kb-c ~ .kb-dot, .kb-key:has(.kb-c) .kb-dot { margin-bottom: 0.7rem; }
+
+.kb-key.is-scale .kb-dot { visibility: visible; border: 2px solid var(--brass-deep); }
+.kb-key.is-chord .kb-dot { visibility: visible; border-color: var(--brass); background: var(--brass); }
+.kb-key.is-root .kb-dot { visibility: visible; width: 0.85rem; height: 0.85rem; box-shadow: 0 0 0 2px var(--ebony), 0 0 0 4px var(--brass); }
+.kb-black.is-root .kb-dot { box-shadow: 0 0 0 2px var(--ivory), 0 0 0 4px var(--brass); }
+
+.kb-key.is-voice.hand-L { background: var(--brass); color: #000; }
+.kb-key.is-voice.hand-R { background: var(--steel); color: #000; }
+.kb-key.is-sel { box-shadow: inset 0 -0.45rem 0 var(--brass); }
+.kb-white.is-down { background: #d4c49a; }
+.kb-black.is-down { background: #5a4c2a; }
+
+.kb-key.hit-good { animation: hit 0.45s ease-out; --hit: var(--good); }
+.kb-key.hit-tense { animation: hit 0.45s ease-out; --hit: var(--tense); }
+.kb-key.hit-out { animation: hit 0.45s ease-out; --hit: var(--out); }
+@keyframes hit { from { box-shadow: inset 0 0 0 100vmax var(--hit); } to { box-shadow: inset 0 0 0 100vmax transparent; } }
+
+.kb-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin-top: 0.75rem; color: var(--muted); font-size: 0.8125rem; }
+.kb-legend i { display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.4rem; border-radius: 50%; vertical-align: middle; }
+
+/* ---------- 輸入說明 ---------- */
+
+.lab-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.lab-input kbd {
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  color: var(--text);
+}
+.lab-input .btn { min-height: 2.25rem; padding-block: 0.25rem; font-size: 0.875rem; }
+
+/* ---------- 施工中 ---------- */
+
+.lab-wip { display: grid; justify-items: start; gap: 1rem; padding-block: 2rem; border-top: 1px solid var(--line-strong); color: var(--muted); }
+.lab-wip-badge {
+  padding: 0.35rem 0.9rem;
+  border: 1px dashed var(--brass);
+  color: var(--brass);
+  font-family: var(--display);
+  font-size: 1.5rem;
+  letter-spacing: 0.2em;
+}
+.lab-wip .actions { margin: 0; }
+
+/* ---------- 打鼓遊戲 ---------- */
+
+.lab-tabs button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+.rhythm-controls { margin-top: 1.5rem; }
+.lanes-pick { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0; border: 0; }
+.lanes-pick legend { padding: 0; font-size: 0.875rem; color: var(--muted); }
+.lab-controls input:disabled + *, .lab-controls :disabled { cursor: not-allowed; }
+.rhythm-actions { margin-top: 1.25rem; }
+
+.drum-view {
+  position: relative;
+  margin-top: 1.5rem;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  overflow: hidden;
+}
+.drum-score { display: block; width: 100%; }
+.drum-score .staff line { stroke: var(--line-strong); stroke-width: 1; }
+.drum-score .barline { stroke: var(--muted); stroke-width: 1; }
+.drum-score .barline.end { stroke-width: 3; }
+.drum-score .bar-no { fill: var(--muted); font-size: 10px; }
+.drum-score .count-in { fill: var(--muted); font-family: var(--display); font-size: 24px; text-anchor: middle; }
+.drum-score .counting { fill: var(--muted); font-size: 11px; text-anchor: middle; }
+.drum-score .counting.off { opacity: 0.55; }
+
+.drum-score .stems line, .drum-score .stem { stroke: var(--text); stroke-width: 1.2; }
+.drum-score .beam { fill: var(--text); }
+.drum-score .flag { fill: none; stroke: var(--text); stroke-width: 1.6; }
+.drum-score .note .head { fill: var(--text); }
+.drum-score .note .head.hollow { fill: var(--surface); stroke: var(--text); stroke-width: 1.4; }
+.drum-score .note .x-head { stroke: var(--text); stroke-width: 1.6; }
+.drum-score .note .ring { fill: none; stroke: var(--text); stroke-width: 1.2; }
+.drum-score .note .dot { fill: var(--text); }
+
+/* 電腦打的聲部變淡，自己的聲部才是主角 */
+.drum-score .note.is-auto { opacity: 0.35; }
+.drum-score .note.is-next .head, .drum-score .note.is-next .dot { fill: var(--brass); }
+.drum-score .note.is-next .x-head, .drum-score .note.is-next .ring, .drum-score .note.is-next .stem { stroke: var(--brass); }
+.drum-score .note.is-perfect .head, .drum-score .note.is-good .head { fill: var(--brass); }
+.drum-score .note.is-perfect .x-head, .drum-score .note.is-perfect .ring,
+.drum-score .note.is-good .x-head, .drum-score .note.is-good .ring { stroke: var(--brass); }
+.drum-score .note.is-good { opacity: 0.6; }
+.drum-score .note.is-miss .head { fill: var(--out); }
+.drum-score .note.is-miss .x-head, .drum-score .note.is-miss .ring { stroke: var(--out); }
+
+.drum-score .gutter { fill: var(--surface); }
+.drum-score .lane-name { fill: var(--muted); font-size: 10px; }
+.drum-score .lane-key { fill: var(--muted); font-size: 13px; font-weight: 600; text-anchor: end; opacity: 0.4; }
+.drum-score .lane-key.is-player { fill: var(--text); opacity: 1; }
+.drum-score .hit-line { stroke: var(--brass); stroke-width: 2; }
+.drum-score .cue { fill: none; stroke: var(--brass); stroke-width: 2; opacity: 0; }
+.drum-score .cue.is-on { opacity: calc(0.25 + var(--k, 0) * 0.75); }
+
+.drum-score .pop { font-size: 12px; font-weight: 600; animation: pop 0.65s ease-out forwards; }
+.drum-score .pop-perfect { fill: var(--brass); }
+.drum-score .pop-good { fill: var(--text); }
+.drum-score .pop-miss { fill: var(--out); }
+@keyframes pop { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-10px); } }
+
+.drum-banner, .drum-combo {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.drum-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--line);
+  min-height: 2.4rem;
+  font-size: 0.875rem;
+}
+.drum-banner { position: static; color: var(--muted); }
+.drum-live { margin: 0; font-variant-numeric: tabular-nums; color: var(--text); }
+.drum-live b { color: var(--brass); font-weight: 500; }
+.drum-live .miss { color: var(--out); }
+.drum-combo { right: 0.75rem; top: 0.4rem; color: var(--brass); font-family: var(--display); font-size: 1.25rem; }
+
+.pads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin-top: 0.75rem; }
+.pad {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  min-height: 5.5rem;
+  padding: 0.75rem 0.5rem;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.pad b { font-weight: 500; }
+.pad kbd { padding: 0.05rem 0.4rem; border: 1px solid var(--line-strong); border-radius: 3px; font-family: inherit; font-size: 0.8125rem; }
+.pad small { color: var(--muted); font-size: 0.75rem; }
+.pad.is-hit { animation: hit 0.25s ease-out; --hit: rgba(201, 174, 108, 0.45); }
+
+.drum-result { scroll-margin-top: 5rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line-strong); }
+.drum-result h2 { font-family: var(--display); font-weight: 300; font-size: 1.5rem; }
+.result-score { margin-top: 0.5rem; font-family: var(--display); }
+.result-score b { font-size: 3.5rem; font-weight: 200; color: var(--brass); }
+.result-score small { margin-left: 0.75rem; font-family: var(--body); color: var(--muted); }
+.drum-result table { margin-block: 1rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.drum-result th, .drum-result td { padding: 0.35rem 1rem 0.35rem 0; border-bottom: 1px solid var(--line); text-align: left; }
+.drum-result thead th { color: var(--muted); font-weight: 400; font-size: 0.8125rem; }
+.drum-result p { max-width: 40em; margin-top: 0.5rem; }
+
+/* ---------- 節奏編輯器 ---------- */
+
+.pattern-bar { margin-top: 0.25rem; margin-bottom: 1rem; }
+.pattern-bar .btn { min-height: 2.75rem; }
+.pattern-bar .btn[aria-expanded="true"] { border-color: var(--brass); color: var(--brass); }
+
+.pattern-editor { margin-top: 1rem; padding: 1rem; border: 1px solid var(--line-strong); background: var(--surface); }
+.pattern-editor > .lab-note { margin-top: 0; }
+.step-grid {
+  display: grid;
+  grid-template-columns: 6.5rem repeat(16, minmax(1.6rem, 1fr));
+  gap: 0.25rem;
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+.step-grid .count { text-align: center; color: var(--muted); font-size: 0.75rem; }
+.step-grid .count.on-beat { color: var(--text); }
+.step-grid .row-name { align-self: center; font-size: 0.875rem; color: var(--muted); }
+/* 第二小節前多留一點空，看得出小節線 */
+.step-grid .bar2 { margin-left: 0.6rem; }
+.step {
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.step.on-beat { border-color: var(--muted); }
+.step[aria-pressed="true"] { background: var(--brass); border-color: var(--brass); }
+.step:hover { border-color: var(--brass); }
+.step:disabled { cursor: not-allowed; opacity: 0.5; }
+.editor-actions { margin-top: 1rem; align-items: center; }
+.share-status { color: var(--muted); font-size: 0.875rem; }
+
+.drum-score .rest { fill: var(--text); stroke: none; }
+.drum-score .rest-line { fill: none; stroke: var(--text); stroke-width: 1.4; stroke-linecap: round; }
+
+.drum-score .chord-name { fill: var(--brass); font-family: var(--display); font-size: 13px; }
+
+.keymap summary { cursor: pointer; }
+.keymap p { margin-top: 0.5rem; }
+.keymap-rows { display: grid; grid-template-columns: auto auto auto; justify-content: start; align-items: center; gap: 0.5rem 1rem; margin-block: 0.75rem; }
+.keymap kbd { min-width: 2.5rem; text-align: center; }
+.keymap .btn { min-height: 2.25rem; padding-block: 0.25rem; font-size: 0.875rem; }
+
+.latency summary { cursor: pointer; }
+.latency label { display: grid; gap: 0.3rem; margin-top: 0.5rem; }
+.latency input { accent-color: var(--brass); width: 12rem; }
+
+@media (max-width: 40rem) {
+  .jam-chart { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab-input .qwerty-help { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kb-key.hit-good, .kb-key.hit-tense, .kb-key.hit-out { animation-duration: 0.01s; }
+}
+
+@media (hover: none) {
+  .lab-input .qwerty-help { display: none; }
+}
