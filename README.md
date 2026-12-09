@@ -36,16 +36,8 @@ python3 -m http.server 8000
 
 `lab/` 是互動練習區，頁面同樣由 `build.py` 產生。課堂規則都在 [`data/lab.json`](data/lab.json)，改這裡就好，不必動程式：
 
-| 欄位 | 內容 |
-| --- | --- |
-| `cards` | Jazz Lab 首頁的卡片：`slug` 是網址（`lab/<slug>/`）、`title`、`desc`。加上 `"wip": true` 會產生「施工中」頁面。 |
-| `rhythms` | 常用節奏的打鼓遊戲。`presets` 是預設節奏，`lanes` 列出 `hihat`、`cross`、`kick` 在兩小節 16 個八分音符格（0–15）中有音符的位置；`band` 是吉他（`comp`）與貝斯（`bass`）伴奏的節奏；`backings` 是伴奏的和弦進行。 |
-| `scales` | 音階名稱與相對根音的半音（`steps`）。 |
-| `rules` | 問答題目：和弦 `quality`、情境 `context`、可選的下一個和弦 `target`、標準答案 `answer`、也可接受的 `also`、答題後顯示的口訣 `tip`。 |
-| `progressions` | Jam 模式的和弦進行，每小節填 `root`、`quality`、該小節要顯示的 `scale`。 |
-| `voicings` | 每種 voicing 的說明與排法。`L`、`R` 是左右手由低到高的級數（`1`、`3`、`5`、`7`、`9`、`11`、`13`），`center` 是左手的大約音高（MIDI 編號，60 是中央 C）。 |
-
-`quality` 可用 `maj7`、`m7`、`7`、`7alt`、`m7b5`、`m6`。程式在 `assets/lab/`：`theory.js` 是樂理運算，`audio.js` 用 Web Audio 發聲，`keyboard.js` 是螢幕鍵盤，`input.js` 處理電腦鍵盤與 MIDI，`scales.js`、`voicing.js`、`rhythm.js` 是各練習的頁面邏輯。打鼓遊戲的自訂節奏存在瀏覽器裡，也可以用網址 `#p=` 分享。MIDI 鍵盤需要 Chrome 或 Edge，且頁面要在 https 或 localhost 上。
+目前只有 Bossa Nova 節奏 pattern 的遊戲是功能正常的。
+其他項目都還在施工中(即便有功能也還不健全，可以先忽略)。
 
 ## 發布
 
