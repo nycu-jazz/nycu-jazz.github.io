@@ -119,3 +119,19 @@
     });
   }
 })();
+
+const nameSearch = document.querySelector('#names input');
+if (nameSearch) {
+  const names = document.querySelectorAll('.name-list li');
+  const message = document.querySelector('#names [role="status"]');
+  nameSearch.hidden = false;
+  nameSearch.addEventListener('input', () => {
+    const query = nameSearch.value.trim().toLowerCase();
+    let found = false;
+    for (const item of names) {
+      item.hidden = !item.textContent.toLowerCase().includes(query);
+      if (!item.hidden) found = true;
+    }
+    message.hidden = found;
+  });
+}

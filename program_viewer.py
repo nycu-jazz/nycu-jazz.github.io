@@ -1,7 +1,8 @@
 import re
 from html import escape
-from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
+
+from performers import link, piece_id
 
 
 def cover_button(slug, caption, image):
@@ -11,7 +12,7 @@ def cover_button(slug, caption, image):
 def lineup_html(performers, rotating):
     entries = []
     for performer in performers:
-        name = escape(performer['name'])
+        name = link(performer['name'])
         instrument = performer['instrument']
         entries.append(f'<span class="player"><span class="instrument">{escape(instrument)}</span><span class="name">{name}</span></span>')
     if rotating:
@@ -72,7 +73,7 @@ def render(program, details, root, semester):
     sheet_root = f'{root}assets/sheets/{semester.lower()}/'
     for number, piece in enumerate(program['pieces'], 1):
         album = piece['album']
-        slug = Path(album['cover']).stem
+        slug = piece_id(program, number, piece)
         info = details[slug]
         title = piece['title']
         escaped_title = escape(title)

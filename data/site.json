@@ -6,22 +6,56 @@
     "teacher": "林明學",
     "teacher_url": "https://www.mitchlinmusic.com/",
     "current": "115A",
-    "latest_show": "114A",
+    "latest_show": "115A",
     "repository": "https://github.com/nycu-jazz/nycu-jazz.github.io"
   },
   "semesters": [
     {
+      "code": "115B",
+      "crs_no": "514018",
+      "credits": 3,
+      "course": "115b-course.json",
+      "class_meeting": {
+        "time": "每週二 15:30–18:20",
+        "room": "光復校區工程五館 EE115"
+      },
+      "status": "scheduled",
+      "show": {
+        "date": "2027-06-01",
+        "time": "17:00–18:30",
+        "venue": "光復校區浩然圖書館一樓大廳",
+        "tentative": ["time", "venue"],
+        "map_query": "國立陽明交通大學 浩然圖書館"
+      },
+      "videos": [],
+      "sources": []
+    },
+    {
       "code": "115A",
       "crs_no": "514025",
       "credits": 3,
-      "status": "scheduled",
+      "status": "performed",
+      "photo": {
+        "src": "assets/photos/115a.webp",
+        "share": "assets/photos/115a-share.jpg",
+        "alt": "115A 爵士課師生在浩然圖書館大廳手持樂器，於聖誕樹旁合影"
+      },
       "show": {
         "date": "2026-12-22",
         "time": "17:00–18:30",
         "venue": "光復校區浩然圖書館一樓大廳",
         "map_query": "國立陽明交通大學 浩然圖書館"
       },
-      "videos": [],
+      "videos": [
+        {
+          "type": "youtube",
+          "list": "PLYmv6L3XDDSg",
+          "title": "115A 爵士期末成果發表｜完整播放清單",
+          "kind": "全場錄影",
+          "publisher": "Sky Hong",
+          "thumbnail": "assets/photos/115a-share.jpg"
+        }
+      ],
       "sources": [],
       "program": {
         "ordered": true,

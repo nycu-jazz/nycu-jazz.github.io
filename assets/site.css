@@ -173,6 +173,17 @@ ul, ol { padding: 0; list-style: none; }
 }
 .hero h1 span { color: var(--brass); }
 .hero .lede { color: var(--muted); font-size: clamp(1rem, 2vw, 1.3rem); line-height: 1.55; }
+.course-info {
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.course-info p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; }
+.course-info a { color: var(--brass); font-weight: 500; }
+.course-info a:hover { color: var(--text); }
+.course-info p + p { margin-top: 0.25rem; }
+.concert-copy .course-info { padding-bottom: 1.25rem; margin: 0.5rem 0 1.5rem; border-bottom: 1px solid var(--line); }
 .hero-event {
   grid-area: event;
   padding: clamp(1.35rem, 3.75vw, 3rem);
@@ -434,6 +445,10 @@ a.archive-row:hover .archive-term strong { color: var(--brass); }
 .concert-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 1.35rem; }
 .concert-actions .btn { padding-inline: 0.8rem; }
 .concert-visual { min-width: 0; }
+.group-photo { padding-top: clamp(2rem, 5vw, 4rem); }
+.group-photo figcaption { margin-bottom: 1rem; color: var(--brass); letter-spacing: 0.1em; }
+.group-photo a { display: block; cursor: zoom-in; }
+.group-photo img { width: 100%; aspect-ratio: auto 4 / 3; }
 .album-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -573,6 +588,79 @@ a.piece-content:hover > :first-child { text-decoration: underline; }
 }
 .pager a:hover b { color: var(--brass); }
 
+/* 選課與課程進度 */
+.course-hero, .course-basics .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(2rem, 6vw, 5rem);
+}
+.course-hero { align-items: center; }
+.course-term { color: var(--brass); font-size: 0.9375rem; }
+.course-hero h1 {
+  margin: 1.2rem 0 1.6rem;
+  font-size: clamp(3rem, 5.8vw, 5rem);
+  line-height: 1.18;
+  font-weight: 400;
+}
+.course-links { display: flex; gap: 1.4rem; margin-top: 1.25rem; font-size: 0.9375rem; }
+.course-show { padding-left: clamp(1.5rem, 4vw, 3.5rem); border-left: 1px solid var(--brass-deep); }
+.course-show h2 { font-size: clamp(1.45rem, 2.5vw, 2rem); font-weight: 400; }
+.course-basics { background: var(--surface); }
+.course-basics h2, .profile h2 { font-size: clamp(1.75rem, 3.3vw, 2.5rem); font-weight: 400; line-height: 1.35; }
+.course-basics dl { margin-top: 1.75rem; }
+.course-basics .fact { display: grid; gap: 0.25rem; font-size: 1rem; }
+.course-basics .fact + .fact { margin-top: 1.15rem; }
+.course-basics dt, .course-plan li > span, .course-plan a { color: var(--brass); font-weight: 400; }
+.course-basics dd, .course-plan p { color: #c1bdb3; }
+.grading .fact { grid-template-columns: 1fr auto; border-bottom: 1px solid var(--line); padding-bottom: 0.85rem; align-items: baseline; }
+.grading .fact dt { color: var(--text); }
+.grading .fact dd { color: var(--brass); font: 300 1.6rem/1 var(--display); font-variant-numeric: lining-nums; }
+.course-plan li { display: grid; grid-template-columns: 6rem 1fr; align-items: baseline; gap: 1rem; }
+.course-plan li + li { border-top: 1px solid var(--line); padding-top: 1.5rem; margin-top: 1.5rem; }
+.course-plan li > span, .course-plan a { font-size: 0.9375rem; }
+.course-plan h3 { font-size: 1.25rem; font-weight: 400; line-height: 1.5; }
+.course-plan p { margin-top: 0.35rem; font-size: 1rem; }
+.course-plan a { display: inline-block; margin-top: 0.5rem; }
+.course-plan a:hover { color: var(--text); }
+#previous-h { font-size: clamp(1.8rem, 4vw, 2.6rem); }
+[aria-labelledby="previous-h"] img { height: auto; }
+
+/* 演出者與歷屆場次 */
+.archive-head, .archive-term { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.3rem; }
+.archive-head { justify-content: space-between; }
+.archive-head a, .back-to-names { color: var(--brass); font-size: 0.95rem; }
+.archive-term img { max-width: 46%; height: auto; }
+.musician { white-space: nowrap; text-decoration-style: dotted; }
+.program-preview .musician:hover, .concert-program .musician:hover { color: #805321; }
+.set li:target, .lineup li:target { outline: 2px solid #876027; outline-offset: 2px; }
+.roster { padding-block: clamp(2rem, 6vw, 5rem); }
+.roster h1 { font-size: clamp(2.5rem, 6vw, 4rem); line-height: 1.3; font-weight: 300; }
+.roster > p, .profile small, #names p { color: var(--muted); font-size: 0.95rem; }
+.roster > p { margin-top: 0.75rem; }
+.profile { display: none; margin-top: 2rem; padding: 1.75rem 0; border-block: 1px solid var(--brass-deep); }
+.profile:target { display: block; }
+.profile h2 { color: var(--brass); }
+.profile > div { display: grid; grid-template-columns: 5rem minmax(0,1fr); gap: 1rem; margin-block: 1.25rem; align-items: baseline; }
+.profile h3 { font: 300 1.3rem var(--display); font-variant-numeric: lining-nums; }
+.profile li a, .name-list a { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 0 0.75rem; padding-block: 0.4rem; }
+#names { margin-top: 2rem; }
+#names input { width: min(100%, 24rem); font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line-strong); padding: 0.6rem 0.85rem; }
+#names input::placeholder { color: var(--muted); }
+.name-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0 1rem; margin-top: 1.5rem; }
+.name-list li { border-top: 1px solid var(--line); }
+.name-list a { width: 100%; min-height: 3rem; text-decoration: none; }
+@media (max-width: 52rem) {
+  .archive-term { flex-direction: column; align-items: start; gap: 0.5rem; }
+  .archive-term img { width: 5rem; max-width: 100%; }
+  .course-hero, .course-basics .wrap { grid-template-columns: minmax(0, 1fr); }
+  .course-show { border: 0; padding: 1.75rem 0 0; border-top: 1px solid var(--brass-deep); }
+}
+@media (max-width: 36rem) {
+  .course-plan li { grid-template-columns: 1fr; gap: 0.35rem; }
+  .course-term { font-size: 0.85rem; }
+  .profile > div { grid-template-columns: 1fr; gap: 0.35rem; }
+}
+
 /* ---------- 404 ---------- */
 
 .lost { min-height: 62vh; display: grid; align-content: center; padding-block: var(--section); }
@@ -625,6 +713,9 @@ a.piece-content:hover > :first-child { text-decoration: underline; }
 }
 
 @media (max-width: 30rem) {
+  .course-info { font-size: 0.875rem; }
+  .course-info p { column-gap: 0.75rem; }
+  html { scroll-padding-top: 6rem; }
   body { font-size: 1rem; }
   .brand { letter-spacing: 0.16em; font-size: 0.95rem; }
   .site-header .wrap { flex-wrap: wrap; gap: 0 0.65rem; padding-block: 0.25rem; }
