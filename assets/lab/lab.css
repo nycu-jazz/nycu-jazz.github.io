@@ -23,6 +23,8 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 .lab-stage:is(.drums, .scales, .voicing) { max-width: 86rem; }
+/* 工作台比一般頁面寬，頁首頁尾跟著對齊 */
+body:has(.lab-stage:is(.drums, .scales, .voicing)) > :is(.site-header, .site-footer) > .wrap { max-width: 86rem; }
 .lab-stage [hidden] { display: none !important; }
 .lab-stage * { min-width: 0; }
 .lab-stage :focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
@@ -190,7 +192,7 @@
 .practice-topics li { padding-block: .3rem; }
 .practice-topics li::marker { color: var(--brass); }
 .practice.voicing strong { font-size: clamp(1.35rem, 2.2vw, 1.85rem); }
-.lab-wip { max-width: 58rem; padding-top: 2rem; }
+.lab-wip { padding-top: 2rem; }
 .lab-wip .lab-back { margin-bottom: clamp(2rem, 7vw, 5rem); }
 .lab-wip > .practice-state { color: var(--brass); }
 .lab-wip h1 { font-size: clamp(2.2rem, 5vw, 4rem); margin-block: .6rem 1.25rem; }

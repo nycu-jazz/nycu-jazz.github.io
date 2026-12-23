@@ -193,7 +193,7 @@ def page(*, root, path, title, description, body, current="", has_program_viewer
     <nav class="footer-links" aria-label="頁尾導覽">
       <a href="{home}{slug(featured_term())}/">課程</a>
       <a href="{home}#archive">歷屆演出</a>
-      <a href="{home}performers/">曲目與演出者</a>
+      <a href="{home}performers/">索引</a>
       <a href="{home}lab/">Jazz Lab</a>
       {ext(repository, "GitHub", "ext")}
     </nav>
