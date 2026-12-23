@@ -309,6 +309,13 @@ export class Keyboard {
     const right = this.keys.get(last)?.getBoundingClientRect().right;
     if (left == null || right == null || this.el.scrollWidth <= this.el.clientWidth) return;
     const view = this.el.getBoundingClientRect();
-    this.el.scrollLeft += (left + right - view.left - view.right) / 2;
+    const from = left - view.left + this.el.scrollLeft;
+    const to = right - view.left + this.el.scrollLeft;
+    const target = (from + to - view.width) / 2;
+    // 左緣對齊白鍵，不留半個琴鍵和切掉的音名。對齊後放不下整段音才維持置中。
+    const white = this.keys.get(60).getBoundingClientRect().width;
+    const fits = [Math.round, Math.floor, Math.ceil].map((round) => round(target / white) * white)
+      .find((x) => x <= from + 1 && x + view.width >= to - 1);
+    this.el.scrollLeft = fits ?? target;
   }
 }

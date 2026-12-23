@@ -40,7 +40,7 @@ python3 -m http.server 8000
 
 ### Jazz Lab
 
-`lab/` 是互動練習區，頁面內容在 [`lab_pages.py`](lab_pages.py)，同樣由 `build.py` 產生。課堂規則都在 [`data/lab.json`](data/lab.json)，改這裡就好，不必動程式：
+`lab/` 是互動練習區，頁面內容在 [`lab_pages.py`](lab_pages.py)，同樣由 `build.py` 產生。課堂規則都在 [`data/lab.json`](data/lab.json)，改這裡就好，不必動程式。`cards` 裡可以練的項目用 `status` 標示「完成」或「試用版」，首頁和 Lab 首頁會一起更新；`wip` 設為 `true` 的是施工中項目。
 
 目前只有 Bossa Nova 節奏是完成的。和弦配音階與 Voicing 標示為試用版，功能還不健全；其他項目仍在施工中。
 

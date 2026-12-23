@@ -205,6 +205,21 @@ $("[data-v-251]").addEventListener("click", () => {
 
 const task = { rootPc: 0, quality: "maj7", type: "2-note", selected: new Set(), midiHeld: new Set(), right: 0, total: 0 };
 
+// 依題目的和弦拼出實際級數，例如半減七的 5 音要標成 ♭5。
+function taskGuide() {
+  const { variants } = VOICINGS[task.type];
+  const degree = (n) => n === "1" ? "根音" : QUALITIES[task.quality].degrees[n][1];
+  const hand = (notes) => notes.map(degree).join("、");
+  if (variants[0].R.length) {
+    return variants.map((v) => `左手彈${hand(v.L)}，右手彈 ${hand(v.R)}`).join("，或\n") + "。";
+  }
+  if (task.type === "2-note") {
+    const [low, high] = variants[0].L.map(degree);
+    return `左手彈 ${low} 音和 ${high} 音，根音不用彈。`;
+  }
+  return `左手彈 ${variants.map((v) => hand(v.L)).join(" 或 ")}。`;
+}
+
 function newTask() {
   stopExample();
   task.mistakes = 0;
@@ -216,6 +231,7 @@ function newTask() {
   updateSelection();
   keyboard.reveal(input.base, input.base + 10);
   $("[data-p-prompt]").textContent = chordSymbol(task.rootPc, task.quality);
+  $("[data-p-task]").textContent = taskGuide();
   updateTaskScore();
 }
 
@@ -231,19 +247,21 @@ function updateSelection() {
   keyboard.markNotes([]);
   keyboard.setSelected(notes);
   legend(notes.length && "selected");
-  $("[data-p-selected]").textContent = notes.length ? "已選 " + notes.map(midiName).join(" · ") : "尚未選音";
+  $("[data-p-selected]").textContent = notes.length ? "已選 " + notes.map(midiName).join(" · ") : "點琴鍵選音，再點一次取消。";
   $("[data-p-feedback]").textContent = "";
 }
 
 function setPrimary(solved) {
   $("[data-p-check]").classList.toggle("primary", !solved);
   $("[data-p-next]").classList.toggle("primary", solved);
+  if (solved) $("[data-p-next]").focus({ preventScroll: true });
 }
 
 function check() {
   $("[data-p-feedback]").classList.add("error");
   const notes = [...task.selected].sort((a, b) => a - b);
   if (!notes.length) {
+    setPrimary(false);
     $("[data-p-feedback]").textContent = "還沒有選任何音。點琴鍵、用電腦鍵盤，或直接在 MIDI 鍵盤上按和弦。";
     return;
   }
@@ -276,7 +294,6 @@ function check() {
       mod12(notes[i] - task.rootPc) === mod12(QUALITIES[task.quality].degrees[deg][0])));
     msg = ordered ? `正確，這是「${ordered.label}」的排法。` : `正確，音和「${r.variant.label}」相同，順序不同。`;
     playExample(notes, { dur: 1.4, roll: 0.015 });
-    $("[data-p-next]").focus({ preventScroll: true });
   } else {
     const parts = [];
     if (missing.length) parts.push(reveal
@@ -301,6 +318,8 @@ function showAnswer() {
   markHands(notes);
   $("[data-p-feedback]").classList.remove("error");
   $("[data-p-feedback]").textContent = hint + "參考答案　" + describe(notes, task.rootPc);
+  if (!task.selected.size) $("[data-p-selected]").textContent = "答案標在琴鍵上。";
+  setPrimary(true);
   keyboard.showRows();
   playExample(notes.map((n) => n.midi), { dur: 1.6, roll: 0.015 });
 }

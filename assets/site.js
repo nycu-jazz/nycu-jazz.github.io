@@ -209,7 +209,7 @@ if (nameTools) {
     term: group.dataset.term,
     items: [...group.querySelectorAll("li")].map((item) => {
       const detail = item.querySelector("small");
-      return { item, detail, text: detail.textContent, name: item.dataset.name, person: item.querySelector("a").hash,
+      return { item, detail, text: detail.textContent, name: item.dataset.name, summary: item.dataset.summary, person: item.querySelector("a").hash,
         tracks: item.dataset.tracks.split("|").filter(Boolean).map((track) => track.split("\t")) };
     }),
   }));
@@ -241,21 +241,22 @@ if (nameTools) {
     let onlyByTune = true;
     for (const { group, term: code, items } of groups) {
       let shown = 0;
-      for (const { item, detail, text, name, person, tracks } of items) {
+      for (const { item, detail, text, name, summary, person, tracks } of items) {
         // 不是靠姓名找到的，就列出符合的曲子，看得出為什麼出現
         const byName = plain(name).includes(query);
         const hits = byName ? [] : tracks.filter((track) => track.some((part) => plain(part).includes(query)));
         const match = (!term || term === code) && (byName || hits.length > 0);
-        item.hidden = !match;
-        detail.textContent = match && hits.length ? hits.map(([title, instrument]) => title + (instrument ? `・${instrument}` : "")).join("、") : text;
-        if (!match) continue;
+        // 搜尋結果每人只列一次，曲數和學期合在一起
+        item.hidden = !match || Boolean(query && people.has(person));
+        detail.textContent = match && hits.length ? hits.map(([title, instrument]) => title + (instrument ? `・${instrument}` : "")).join("、") : query ? summary : text;
+        if (item.hidden) continue;
         shown += 1;
         people.add(person);
         if (byName || hits.some(([, instrument]) => plain(instrument).includes(query))) onlyByTune = false;
         if (hits.some(([, instrument]) => plain(instrument).includes(query))) byInstrument = true;
       }
       group.hidden = !shown;
-      group.querySelector("h3 small").textContent = `${shown} 位`;
+      group.querySelector("h3 span").textContent = `${shown} 位`;
     }
     // 搜尋時兩種結果都列出來，沒搜尋時一次看一種
     sections.tunes.hidden = query ? !tuneCount : view !== "tunes";
@@ -263,6 +264,10 @@ if (nameTools) {
     const folded = Boolean(query) && tuneCount > 0 && onlyByTune && !showPeople;
     sections.people.hidden = query ? !people.size || folded : view !== "people";
     nameTools.classList.toggle("is-searching", Boolean(query));
+    sections.tunes.classList.toggle("is-single", Boolean(query) && tuneCount === 1);
+    // 只有一個人符合時直接列出演出紀錄
+    for (const profile of document.querySelectorAll(".profile.is-open")) profile.classList.remove("is-open");
+    if (query && people.size === 1 && !folded) document.getElementById(decodeURIComponent([...people][0].slice(1))).classList.add("is-open");
     for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.term === term));
     for (const button of views) button.setAttribute("aria-pressed", String(button.dataset.view === view));
     const counts = [tuneCount && `${tuneCount} 首曲目`, people.size && !folded && `${people.size} 位演出者`].filter(Boolean);
@@ -315,14 +320,29 @@ if (nameTools) {
   addEventListener("hashchange", mark);
   mark();
   if (location.hash && view === "people") document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
-  // 寬螢幕的紀錄就在列表旁邊，換人時列表留在原處。
-  document.querySelector("#names").addEventListener("click", (event) => {
-    const link = event.target.closest(".name-list a");
-    if (!link || !matchMedia("(min-width: 60rem)").matches || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  // 開啟紀錄後列表會讓出右欄，被點的名字留在原來的高度。
+  const wide = matchMedia("(min-width: 60rem)");
+  const roster = document.querySelector("#people");
+  let lastLink;
+  roster.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#p-"]');
+    const back = event.target.closest(".back-to-names");
+    if ((!link && !back) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (back) {
+      // 回到剛才點的名字，不必從頭找
+      event.preventDefault();
+      const target = lastLink?.isConnected && !lastLink.closest("[hidden]") ? lastLink : document.querySelector(".name-list li:not([hidden]) a[aria-current]");
+      location.hash = "#names";
+      target?.scrollIntoView({ block: "center", behavior: "instant" });
+      target?.focus({ preventScroll: true });
+      return;
+    }
+    lastLink = link;
+    if (!wide.matches) return;
     event.preventDefault();
-    const y = scrollY;
+    const top = link.getBoundingClientRect().top;
     location.hash = link.hash;
-    scrollTo({ top: y, behavior: "instant" });
+    scrollBy({ top: link.getBoundingClientRect().top - top, behavior: "instant" });
   });
 }
 
@@ -330,16 +350,10 @@ if (nameTools) {
 const lineups = document.querySelectorAll(".piece-row + .piece-performers");
 if (lineups.length && matchMedia("(max-width: 43rem)").matches) {
   for (const lineup of lineups) {
-    const names = [...lineup.querySelectorAll(".musician")].map((link) => link.textContent);
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "lineup-toggle";
-    const count = document.createElement("b");
-    count.textContent = `${names.length} 人`;
-    const list = document.createElement("span");
-    // 有樂器就先看編制，展開後看是誰
-    list.textContent = lineup.dataset.summary || names.join("、");
-    toggle.append(count, list);
+    toggle.textContent = `演出者 ${lineup.querySelectorAll(".musician").length} 人`;
     toggle.setAttribute("aria-expanded", "false");
     lineup.hidden = true;
     toggle.addEventListener("click", () => {

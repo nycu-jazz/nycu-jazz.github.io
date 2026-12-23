@@ -216,9 +216,9 @@ def video_poster(video, root):
 
 
 def video_title(sem, video):
-    """來源標題寫法不一，畫面上統一成「全場錄影」或「單曲：曲名」。"""
+    """來源標題寫法不一，畫面上統一成「全場錄影」或「單曲錄影：曲名」。"""
     if tune := video.get("tune"):
-        return f"單曲：{tune}"
+        return f"單曲錄影：{tune}"
     if video.get("list") and not video.get("id"):
         return f"{sem['code']} {video['kind']}（播放清單）"
     return f"{sem['code']} {video['kind']}"
@@ -283,7 +283,7 @@ def has_event_details(sem):
 def show_line(sem):
     show = sem.get("show")
     if not show:
-        return '<span class="show-date">日期未記錄</span>'
+        return f'<span class="show-date">{performers.season(sem["code"])}</span><span class="show-venue">確切日期未記錄</span>'
     time = f' <span>{e(show_value(show, "time"))}</span>' if show.get("time") else ""
     venue = f'<span class="show-venue">{e(show_value(show, "venue"))}</span>' if show.get("venue") else ""
     return (f'<span class="show-date"><time datetime="{e(show["date"])}">{fmt_date(show["date"])}</time>{time}</span>{venue}')
@@ -298,7 +298,7 @@ def archive_row(sem, root):
     return f"""    <li class="show-row">
       {videos_block(sem, root) if sem["videos"] else '<div class="videos"></div>'}
       <a class="show-info" href="{slug(sem)}/">
-        <strong>{e(sem["code"])}</strong>
+        <strong>{e(sem["code"])}<small>{term_name(sem)}</small></strong>
         <span class="show-when">{show_line(sem)}</span>
         {songs}
         <span class="show-more"><span class="visually-hidden">{e(sem["code"])} 場次資訊</span><span aria-hidden="true">→</span></span>
@@ -318,11 +318,6 @@ def latest_show(sem, root):
     counts = [f"{len(pieces)} 首曲目"] if pieces else []
     if people := term_performers(sem):
         counts.append(f"{len(people)} 位演出者")
-    covers = "".join(
-        f'<img src="{root}{e(piece["album"]["cover"])}" width="96" height="96" alt="" loading="lazy" decoding="async">'
-        for piece in pieces if isinstance(piece, dict) and piece.get("album")
-    )
-    covers = f'<div class="latest-covers" aria-hidden="true">{covers}</div>' if covers else ""
     watch = f'<a class="btn" href="{slug(sem)}/#video-h">看演出錄影</a>' if sem["videos"] else ""
     program = f'<a class="btn primary" href="{slug(sem)}/#program-h">看曲目與演出者 <span aria-hidden="true">→</span></a>' if pieces else ""
     return f"""<article class="latest" id="latest" aria-labelledby="latest-h">
@@ -333,7 +328,6 @@ def latest_show(sem, root):
       <h3 id="latest-h"><span>{e(sem["code"])}</span> 期末成果發表</h3>
       <p class="latest-when">{show_line(sem)}</p>
       <p class="latest-counts">{"・".join(counts)}</p>
-      {covers}
       <div class="actions">{program}{watch}</div>
     </div>
   </div>
@@ -377,7 +371,7 @@ def build_home():
     bare = "".join(f'<li><a href="{slug(s)}/">{e(s["code"])}</a></li>' for s in past if not has_event_details(s))
     bare = f"""
     <div class="bare-terms">
-      <p>這幾個學期只找到課綱，沒有公開的曲目或錄影。</p>
+      <p>學期代碼的 A 是上學期（秋季），B 是下學期（春季）。這幾個學期只找到課綱，沒有公開的曲目或錄影。</p>
       <ul>{bare}</ul>
     </div>""" if bare else ""
 
@@ -388,7 +382,7 @@ def build_home():
         "到了學期後段，大家分組挑自己想演的爵士標準曲，準備期末上台。"
     )
     labs = "\n".join(
-        f'<li><a href="lab/{e(c["slug"])}/"><b>{e(c["title"])}</b><span>{e(c["desc"])}</span></a></li>'
+        f'<li><a href="lab/{e(c["slug"])}/"><b>{e(c["title"])}<small>{e(c.get("status", ""))}</small></b><span>{e(c["desc"])}</span></a></li>'
         for c in LAB["cards"] if not c.get("wip")
     )
     latest = latest_show(latest_term, root)
@@ -546,8 +540,8 @@ def credit_list(sem):
 
 def photo_figure(sem, root):
     photo = sem["photo"]
-    return f"""<figure class="group-photo" id="group-photo">
-        <a href="{root}{e(photo['src'])}"><img src="{root}{e(photo['src'])}" width="2000" height="1500" alt="{e(photo['alt'])}" loading="lazy" decoding="async"></a>
+    return f"""<figure class="group-photo concert-visual" id="group-photo">
+        <a href="{root}{e(photo['src'])}"><img src="{root}{e(photo['src'])}" width="2000" height="1500" alt="{e(photo['alt'])}" decoding="async"></a>
         <figcaption>{e(sem["code"])} 演出合照，點圖看原尺寸</figcaption>
       </figure>"""
 
@@ -574,17 +568,17 @@ def stage(sem, root, details=None):
       <h2 id="program-h">演出曲目</h2>
       {program_list(sem, details)}
     </div>""" if pieces else ""
-    # 有合照時照片放在錄影下面，名單另成一區
+    # 有專輯資料時專輯牆放在錄影下面，名單另成一區
     aside = ""
-    if sem.get("photo"):
-        aside = f'<div class="stage-aside">{photo_figure(sem, root)}</div>'
+    if albums := album_wall(sem.get("program") or {}, root, interactive=bool(details)):
+        aside = albums
     elif sem.get("credits_by_role"):
         aside = f"""<section class="stage-aside" aria-labelledby="credits-h">
       <h2 id="credits-h">演出名單</h2>
       {credit_list(sem)}
     </section>"""
     label = 'aria-labelledby="program-h"' if pieces else 'aria-label="演出錄影"'
-    return f"""<section class="concert-program" {label}>
+    return f"""<section class="concert-program" id="stage" {label}>
   <div class="wrap stage">
     <div class="stage-side">
     {player}
@@ -633,7 +627,7 @@ def calendar_url(sem, title):
     })
 
 
-def album_collage(program, root, interactive=False):
+def album_wall(program, root, interactive=False):
     covers = []
     for piece in program.get("pieces", []):
         if not isinstance(piece, dict) or not (album := piece.get("album")):
@@ -650,13 +644,13 @@ def album_collage(program, root, interactive=False):
         )
     if not covers:
         return ""
-    layout = "album-grid album-grid--ten" if len(covers) == 10 else "album-grid"
     return f"""
-      <figure class="concert-visual" aria-label="曲目專輯封面">
-        <ul class="{layout}" role="list">
+      <section class="stage-aside" aria-labelledby="albums-h">
+        <h2 id="albums-h">這些曲子的經典錄音</h2>
+        <ul class="album-grid" role="list">
 {chr(10).join(covers)}
         </ul>
-      </figure>"""
+      </section>"""
 
 
 def course_sections(sem, root):
@@ -712,7 +706,7 @@ def build_semester(index):
     roles = sem.get("credits_by_role")
     title = "陽明交大爵士期末成果發表"
 
-    date_html = ""
+    date_html = f'\n        <p class="concert-season">{performers.season(sem["code"])}<small>確切日期未記錄</small></p>' if has_event_details(sem) else ""
     if date_iso := show.get("date"):
         day = parse(date_iso)
         month_day = f'{day.month:02d}<span>/</span>{day.day:02d}'
@@ -735,18 +729,16 @@ def build_semester(index):
     sections = []
     pieces = program.get("pieces")
     if pieces:
-        actions.append(f'<a class="btn primary" href="#program-h">{"看曲目與錄影" if videos else "看曲目"} <span aria-hidden="true">↓</span></a>')
+        actions.append(f'<a class="btn primary" href="#{"stage" if videos else "program-h"}">{"看曲目與錄影" if videos else "看曲目"} <span aria-hidden="true">↓</span></a>')
     details = json.loads((ROOT / "data" / details_file).read_text(encoding="utf-8")) if details_file else None
     if pieces or videos:
         sections.append(stage(sem, root, details))
     if details:
         sections.append(program_viewer.render(program, details, root, sem["code"]))
     photo = sem.get("photo")
-    if photo:
-        actions.append('<a class="btn" href="#group-photo">看合照 <span aria-hidden="true">↓</span></a>')
     if roles:
         actions.append('<a class="btn" href="#credits-h">看演出名單 <span aria-hidden="true">↓</span></a>')
-    if roles and photo:
+    if roles and details:
         sections.append(credits_block(sem))
     if sem["status"] == "scheduled" and (query := show.get("map_query")):
         actions.append(ext(map_url(query), "地圖導航", "btn ext"))
@@ -756,7 +748,7 @@ def build_semester(index):
     if not recorded:
         actions.append(ext(syllabus_url(sem), f"{e(sem['code'])} 官方課綱", "btn primary ext"))
     actions_html = f'\n      <nav class="concert-actions" aria-label="本頁導覽">{"".join(actions)}</nav>' if actions else ""
-    visual = album_collage(program, root, interactive=bool(details_file))
+    visual = photo_figure(sem, root) if photo else ""
 
     if sources := sem.get("sources"):
         src_html = "\n".join(

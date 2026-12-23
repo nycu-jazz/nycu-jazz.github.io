@@ -52,9 +52,9 @@ def preview(slug, lab):
 
 def practice(card, lab, root=""):
     slug = card["slug"]
-    state = "完成" if slug == "rhythm" else "試用版"
+    state = e(card["status"])
     return f"""<a class="practice {slug}" href="{root}{e(slug)}/">
-      {diagram(slug, lab) if root else preview(slug, lab)}
+      {preview(slug, lab)}
       <span class="practice-copy"><span class="practice-state">{state}</span>
         <strong>{e(card["title"])}</strong>{e(card["desc"])}</span>
       <span class="practice-arrow" aria-hidden="true">→</span>
@@ -117,16 +117,41 @@ def wip(card, lab):
     related = next(c for c in lab["cards"] if c["slug"] == target)
     return f"""<div class="wrap lab-stage lab-wip">
   <a class="lab-back" href="../">← Jazz Lab</a>
-  <p class="practice-state">施工中</p>
-  <h1>{e(card["title"])}</h1>
-  <p>{e(card["desc"])}</p>
-  <ul class="practice-topics">{items}</ul>
-  <h2>可以先練</h2>
-  {practice(related, lab, "../")}
+  <div class="wip-layout">
+    <div>
+      <p class="practice-state">施工中</p>
+      <h1>{e(card["title"])}</h1>
+      <p>{e(card["desc"])}</p>
+      <ul class="practice-topics">{items}</ul>
+    </div>
+    <section>
+      <h2>可以先練</h2>
+      {practice(related, lab, "../")}
+    </section>
+  </div>
 </div>"""
 
 
-def header(title, modes=()):
+TERMS = {
+    "rhythm": [
+        ("Hi-hat", "腳踏鈸。這裡用右手打出穩定的八分音符。"),
+        ("Cross-stick", "鼓棒一端抵住鼓皮，另一端敲小鼓的鼓框。"),
+        ("Clave", "兩小節的節奏骨架。2-3 表示先打兩下，再打三下。"),
+    ],
+    "scales": [
+        ("Altered", "變化音階。在屬七和弦上用升降過的 5 音和 9 音增加張力。"),
+        ("Jam", "跟著伴奏即興，試著用音階裡的音接成樂句。"),
+    ],
+    "voicing": [
+        ("Voicing", "和弦配置。決定和弦要彈哪些音，怎麼從低到高排列。"),
+        ("Guide tones", "導引音。七和弦的 3 音和 7 音，換和弦時常就近移動。"),
+        ("Altered", "變化屬和弦，記作 7alt。用升降過的 5 音或 9 音增加張力。"),
+    ],
+}
+
+
+def header(slug, title, modes=()):
+    terms = "".join(f"<dt>{e(term)}</dt><dd>{e(desc)}</dd>" for term, desc in TERMS[slug])
     tabs = ""
     if modes:
         buttons = "".join(
@@ -138,6 +163,10 @@ def header(title, modes=()):
     return f"""<header class="lab-heading">
     <div><a class="lab-back" href="../">Jazz Lab</a><h1>{title}</h1></div>
     {tabs}
+    <details class="lab-terms">
+      <summary>名詞</summary>
+      <dl>{terms}</dl>
+    </details>
   </header>
   <noscript>請開啟 JavaScript 並重新整理，才能播放聲音、操作樂器及查看練習結果。<a href="../">回 Jazz Lab</a></noscript>"""
 
@@ -164,7 +193,7 @@ def rhythm():
         key_rows += f"""<div><span>{name}</span><kbd data-key-label="{lane}">{key}</kbd>
           <button class="btn" type="button" data-rebind="{lane}">更改</button></div>"""
     return f"""<div class="wrap lab-stage drums">
-  {header("Bossa Nova")}
+  {header("rhythm", "Bossa Nova")}
   <div class="lab-controls pattern-bar">
     <select data-r-preset aria-label="節奏"></select>
     <button class="btn" type="button" data-r-edit aria-expanded="false" aria-controls="pattern-editor">編輯節奏</button>
@@ -284,7 +313,7 @@ def scales():
       <span class="jam-only played-legend"><b>你彈的音</b>
         <span><i></i>和弦音</span><span><i class="scale"></i>音階音</span><span><i class="out">×</i>音階外</span></span>"""
     return f"""<div class="wrap lab-stage scales">
-  {header("和弦配音階", (("quiz", "問答"), ("jam", "即興 Jam")))}
+  {header("scales", "和弦配音階", (("quiz", "問答"), ("jam", "即興 Jam")))}
   {panel("quiz")}
     <div class="workbench">
       <div>
@@ -327,7 +356,7 @@ def voicing():
       <span data-v-selected hidden>● 已選</span><span data-v-correct hidden>✓ 正確</span>
       <span data-v-extra hidden>× 多選</span><span data-v-missing hidden><i class="missing"></i>少選</span>"""
     return f"""<div class="wrap lab-stage voicing">
-  {header("和弦配置（voicing）", (("learn", "學習"), ("practice", "練習")))}
+  {header("voicing", "和弦配置", (("learn", "學習"), ("practice", "練習")))}
   <div class="lab-controls voice-controls">
     <label>配置方式<select data-v-type></select></label>
     <label>根音<select data-v-root></select></label>
@@ -355,9 +384,9 @@ def voicing():
       <div>
         <p class="big-chord" data-p-prompt></p>
         <p class="lab-score" data-p-score></p>
+        <p class="lab-context" data-p-task></p>
       </div>
       <div>
-        <p class="lab-note">點琴鍵選音，再點一次取消。</p>
         <p data-p-selected></p>
         <div class="lab-actions">
           <button class="btn primary" type="button" data-p-check>檢查</button>

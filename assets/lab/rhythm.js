@@ -245,6 +245,8 @@ function drawScore(notes, bars, lanesForPlayer, preview = false) {
   const showKey = px >= 500;
   const gutter = showKey ? 130 : 102;
   layout = { width, hitX: Math.max(gutter + 18, Math.round(width * 0.18)) };
+  // 讓 SVG 左上角對齊外框，避免取整高度後置中產生半個像素的空隙。
+  ui.svg.setAttribute("preserveAspectRatio", "xMinYMin meet");
   ui.svg.setAttribute("viewBox", `0 ${-TOP} ${width} ${HEIGHT + TOP}`);
   ui.svg.setAttribute("height", Math.round((HEIGHT + TOP) * scale));
 
@@ -255,8 +257,10 @@ function drawScore(notes, bars, lanesForPlayer, preview = false) {
     el("line", { x1: 0, x2: width, y1: y, y2: y }, staff);
   }
 
-  // 會捲動的部分
-  scroller = el("g", { class: "scroller" }, ui.svg);
+  // 會捲動的部分。標籤欄底下直接裁掉，任何縮放比例都不會從邊緣透出音符。
+  const clip = el("clipPath", { id: "score-clip" }, ui.svg);
+  el("rect", { x: gutter / 2, y: -TOP, width, height: HEIGHT + TOP }, clip);
+  scroller = el("g", { class: "scroller" }, el("g", { "clip-path": "url(#score-clip)" }, ui.svg));
 
   for (let b = 0; !preview && b < COUNT_IN; b++) {
     const t = el("text", { x: xOf(b - COUNT_IN), y: 78, class: "count-in" }, scroller);
@@ -442,8 +446,38 @@ function pop(lane, text, kind) {
 
 let run = null;
 
-function newStats() {
-  return Object.fromEntries(LANES.map((l) => [l, { perfect: 0, good: 0, miss: 0, offsets: [] }]));
+function newScore() {
+  const stats = Object.fromEntries(LANES.map((lane) => [lane, { perfect: 0, good: 0, early: 0, miss: 0, offsets: [] }]));
+  return { stats, stray: 0, combo: 0, best: 0 };
+}
+
+// 即時與中途結算用同一套計分。多打會中斷連續命中，但不算譜上的一個音。
+function scoreHit(score, { note, grade, offset }) {
+  if (!note) {
+    score.stray++;
+    score.combo = 0;
+    return;
+  }
+  const s = score.stats[note.lane];
+  s[grade]++;
+  if (grade === "miss") {
+    score.combo = 0;
+    return;
+  }
+  if (grade === "good" && offset < 0) s.early++;
+  s.offsets.push(offset);
+  score.combo++;
+  score.best = Math.max(score.best, score.combo);
+}
+
+function judge(note, grade, offset) {
+  const entry = { note, grade, offset };
+  run.judgments.push(entry);
+  scoreHit(run, entry);
+  if (note) mark(note, grade);
+  const label = grade === "good" ? (offset < 0 ? "稍早" : "稍晚") : grade === "miss" ? "漏拍" : "準";
+  if (note) pop(note.lane, label, grade);
+  updateLive();
 }
 
 function start({ demo = false } = {}) {
@@ -495,10 +529,8 @@ function start({ demo = false } = {}) {
     byLane: Object.fromEntries(LANES.map((l) => [l, notes.filter((n) => n.lane === l && n.player)])),
     ptr: Object.fromEntries(LANES.map((l) => [l, 0])),
     endTime: timeOf(bars * 4),
-    stats: newStats(),
-    stray: 0,
-    combo: 0,
-    best: 0,
+    judgments: [],
+    ...newScore(),
   };
   run.timer = setInterval(tick, 25);
   tick();
@@ -519,12 +551,12 @@ function updateLive() {
     ui.combo.textContent = "";
     return;
   }
-  const t = { perfect: 0, good: 0, miss: 0 };
+  const t = { perfect: 0, good: 0, early: 0, miss: 0 };
   for (const lane of run.lanes) for (const k in t) t[k] += run.stats[lane][k];
   const judged = t.perfect + t.good + t.miss;
   const acc = judged ? Math.round(((t.perfect + t.good * 0.5) / judged) * 100) : 100;
-  ui.live.innerHTML = `<span>準確率 <b>${judged ? acc + "%" : "待判定"}</b></span><span>Perfect ${t.perfect} · Good ${t.good} · Miss ${t.miss}${run.stray ? ` · 多打 ${run.stray}` : ""}</span>`;
-  ui.combo.textContent = `${run.combo} combo`;
+  ui.live.innerHTML = `<span>準確率 <b>${judged ? acc + "%" : "待判定"}</b></span><span>準 ${t.perfect} · 稍早 ${t.early} · 稍晚 ${t.good - t.early} · 漏拍 ${t.miss}${run.stray ? ` · 多打 ${run.stray}` : ""}</span>`;
+  ui.combo.textContent = `連續 ${run.combo} 下`;
 }
 
 function tick() {
@@ -559,11 +591,7 @@ function frame() {
       const n = list[run.ptr[lane]];
       if (n.judged) { run.ptr[lane]++; continue; }
       if (judgeNow > n.time + GOOD) {
-        mark(n, "miss");
-        run.stats[lane].miss++;
-        run.combo = 0;
-        pop(lane, "Miss", "miss");
-        updateLive();
+        judge(n, "miss");
         run.ptr[lane]++;
         continue;
       }
@@ -610,22 +638,13 @@ function hit(lane, ts = performance.now(), vel = 1) {
     if (Math.abs(n.time - th) <= GOOD && (!best || Math.abs(n.time - th) < Math.abs(best.time - th))) best = n;
   }
   if (!best) {
-    run.stray++;
-    run.combo = 0;
+    judge(null, "stray");
     pop(lane, "多打", "miss");
-    updateLive();
     return;
   }
   const dt = th - best.time;
   const grade = Math.abs(dt) <= PERFECT ? "perfect" : "good";
-  mark(best, grade);
-  const s = run.stats[lane];
-  s[grade]++;
-  s.offsets.push(dt);
-  run.combo++;
-  run.best = Math.max(run.best, run.combo);
-  pop(lane, grade === "perfect" ? "Perfect" : dt < 0 ? "Good・早" : "Good・晚", grade);
-  updateLive();
+  judge(best, grade, dt);
 }
 
 function flashPad(lane) {
@@ -636,14 +655,28 @@ function flashPad(lane) {
   p.classList.add("is-hit");
 }
 
+function partialResult(r) {
+  const cutoff = heardTime() - latency();
+  // 判定窗允許提早敲擊，停止當下還沒到拍點的音不能提前算進成績。
+  const due = r.judgments.filter(({ note }) => !note || note.time <= cutoff);
+  if (!due.some(({ note }) => note)) return null;
+  const beat = (cutoff - r.t0) / r.spb - COUNT_IN;
+  const stoppedAt = Math.min(r.bars, Math.floor(beat / 4) + 1);
+  const result = { ...r, ...newScore(), stoppedAt };
+  for (const entry of due) scoreHit(result, entry);
+  return result;
+}
+
 function stop({ quiet = false } = {}) {
   if (!run) return;
+  const partial = !quiet && !run.demo && partialResult(run);
   clearInterval(run.timer);
   cancelAnimationFrame(run.raf);
   run = null;
   setRunning(false);
   Object.values(cueMarks).forEach((c) => c.classList.remove("is-on"));
   idle();
+  if (partial) return showResult(partial);
   if (!quiet) {
     ui.banner.textContent = "已停止。按「開始」再來一次";
     ui.combo.textContent = "";
@@ -700,7 +733,7 @@ function showResult(r) {
     const s = r.stats[lane];
     const total = s.perfect + s.good + s.miss;
     const acc = total ? Math.round(((s.perfect + s.good * 0.5) / total) * 100) : 0;
-    return { lane, ...s, total, acc };
+    return { lane, ...s, total, acc, late: s.good - s.early };
   });
   const total = rows.reduce((a, x) => a + x.total, 0);
   const score = total ? Math.round((rows.reduce((a, x) => a + x.perfect + x.good * 0.5, 0) / total) * 100) : 0;
@@ -720,11 +753,15 @@ function showResult(r) {
   const next = recommendation(score, r);
 
   ui.result.innerHTML = `
-    <h2>練習結果 · ${ui.tempo.value} BPM · ${r.bars} 小節</h2>
-    <p class="result-score"><b>${score}%</b> 準確率 <small>最高 ${r.best} combo${r.stray ? `・多打 ${r.stray} 下` : ""}</small></p>
+    <div class="result-summary">
+      <h2>${r.stoppedAt ? `練到第 ${r.stoppedAt} 小節` : "練習結果"} <span>${r.settings.tempo} BPM · 共 ${r.bars} 小節</span></h2>
+      <p class="result-score"><b>${score}%</b> 準確率 <small>最長連續 ${r.best} 下${r.stray ? `・多打 ${r.stray} 下` : ""}</small></p>
+      ${r.stoppedAt ? `<p class="lab-note">只計算停止前已判定的 ${total} 個音。</p>` : ""}
+    </div>
+    <div class="result-detail">
     <table>
-      <thead><tr><th>聲部</th><th>Perfect</th><th>Good</th><th>Miss</th><th>準確率</th></tr></thead>
-      <tbody>${rows.map((x) => `<tr><th>${LANE_NAME[x.lane]}</th><td>${x.perfect}</td><td>${x.good}</td><td>${x.miss}</td><td>${x.acc}%</td></tr>`).join("")}</tbody>
+      <thead><tr><th>聲部</th><th>準</th><th>稍早</th><th>稍晚</th><th>漏拍</th><th>準確率</th></tr></thead>
+      <tbody>${rows.map((x) => `<tr><th>${LANE_NAME[x.lane]}</th><td>${x.perfect}</td><td>${x.early}</td><td>${x.late}</td><td>${x.miss}</td><td>${x.total ? x.acc + "%" : "未判定"}</td></tr>`).join("")}</tbody>
     </table>
     <p>${feel}</p>
     ${suggestion == null ? "" : `<button class="btn" type="button" data-r-apply>套用延遲 ${suggestion} ms</button>`}
@@ -733,6 +770,7 @@ function showResult(r) {
       <button class="btn primary" type="button" data-r-again>${next.action}</button>
       <button class="btn" type="button" data-r-repeat>原設定再打</button>
       <button class="btn" type="button" data-r-adjust>調整設定</button>
+    </div>
     </div>`;
   ui.result.hidden = false;
   ui.banner.textContent = "這一輪結束，結果在下面";
