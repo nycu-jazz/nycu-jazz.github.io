@@ -16,7 +16,7 @@ const DEFAULT_KEYS = { hihat: "KeyJ", cross: "KeyF", kick: "Space" };
 const PERFECT = 0.045; // 秒
 const GOOD = 0.1;
 const COUNT_IN = 4; // 拍
-const PX_BEAT = 96; // 每拍的寬度，和速度無關，譜才不會忽寬忽窄
+let beatWidth; // 依螢幕寬度決定，和速度無關
 
 // 鼓譜的垂直位置：五線在 50–90，hi-hat 在第五線上方，cross-stick 在小鼓的間，大鼓在最下面的間
 const Y = { hihat: 45, cross: 65, kick: 85 };
@@ -36,6 +36,8 @@ const saved = (() => {
 })();
 
 const ui = {
+  error: $("[data-r-error]"),
+  summary: $("[data-r-summary]"),
   tempo: $("[data-r-tempo]"),
   tempoOut: $("[data-r-tempo-out]"),
   length: $("[data-r-length]"),
@@ -63,8 +65,8 @@ const ui = {
 };
 
 ui.tempo.value = saved.tempo ?? pattern.tempo;
-if (saved.length) ui.length.value = saved.length;
-if (saved.lanes) ui.lanes.forEach((c) => (c.checked = saved.lanes.includes(c.dataset.rLane)));
+if (["8", "16", "32"].includes(saved.length)) ui.length.value = saved.length;
+if (Array.isArray(saved.lanes)) ui.lanes.forEach((c) => (c.checked = saved.lanes.includes(c.dataset.rLane)));
 ui.click.checked = !!saved.click;
 for (const b of pattern.backings) ui.backing.add(new Option(b.name, b.id));
 ui.backing.add(new Option("不要伴奏，只有鼓", ""));
@@ -119,30 +121,36 @@ function activeLanes() {
 
 function updatePatternText() {
   const preset = pattern.presets.find((x) => x.id === presetId);
-  $("[data-r-name]").textContent = `${pattern.name}：${preset ? preset.name : "自訂節奏"}`;
+  $("[data-r-name]").textContent = preset?.name ?? "自訂節奏";
   $("[data-r-desc]").textContent = preset
     ? preset.desc
-    : "這是你自己編的節奏。按「編輯節奏」繼續修改，或「複製分享連結」傳給同學。";
+    : "按「編輯節奏」修改音符，或複製連結分享這兩小節。";
 }
 
 function save() {
-  localStorage.setItem(STORE, JSON.stringify({
-    tempo: +ui.tempo.value,
-    length: ui.length.value,
-    lanes: playerLanes(),
-    click: ui.click.checked,
-    latency: +ui.latency.value,
-    backing: ui.backing.value,
-    keys: keymap,
-    preset: presetId,
-    custom,
-  }));
+  syncOutputs();
+  try {
+    localStorage.setItem(STORE, JSON.stringify({
+      tempo: +ui.tempo.value,
+      length: ui.length.value,
+      lanes: playerLanes(),
+      click: ui.click.checked,
+      latency: +ui.latency.value,
+      backing: ui.backing.value,
+      keys: keymap,
+      preset: presetId,
+      custom,
+    }));
+  } catch {
+    // 私密瀏覽可能不允許寫入，仍可使用目前的設定。
+  }
 }
 
 const playerLanes = () => ui.lanes.filter((c) => c.checked).map((c) => c.dataset.rLane);
 const latency = () => +ui.latency.value / 1000;
 
 function syncOutputs() {
+  ui.summary.textContent = `${ui.tempo.value} BPM · ${ui.length.value} 小節 · ${ui.backing.value ? "有伴奏" : "只有鼓"}${ui.click.checked ? " · 節拍器" : ""}`;
   ui.tempoOut.textContent = ui.tempo.value;
   ui.latencyOut.textContent = ui.latency.value;
 }
@@ -182,7 +190,7 @@ const el = (name, attrs = {}, parent) => {
   return node;
 };
 
-const xOf = (beat) => (beat + COUNT_IN) * PX_BEAT;
+const xOf = (beat) => (beat + COUNT_IN) * beatWidth;
 const COUNT_WORDS = ["1", "+", "2", "+", "3", "+", "4", "+"];
 
 let layout = { width: 800, hitX: 200 };
@@ -190,13 +198,15 @@ let scroller = null; // 會捲動的 <g>
 let fixedLayer = null;
 let cueMarks = {};
 
-function drawScore(notes, bars, lanesForPlayer, chords = currentChords()) {
+function drawScore(notes, bars, lanesForPlayer, preview = false) {
+  const chords = currentChords();
   ui.svg.replaceChildren();
   // 寬螢幕把譜放大；座標仍用 150 高的邏輯單位
   const px = ui.view.clientWidth || 800;
-  const scale = px >= 700 ? 1.4 : 1.15;
+  const scale = px >= 700 ? 1.32 : 1.08;
+  beatWidth = px >= 700 ? 80 : 56;
   const width = px / scale;
-  layout = { width, hitX: Math.max(GUTTER + 70, Math.round(width * 0.24)) };
+  layout = { width, hitX: Math.max(GUTTER + 26, Math.round(width * 0.18)) };
   ui.svg.setAttribute("viewBox", `0 ${-TOP} ${width} ${HEIGHT + TOP}`);
   ui.svg.setAttribute("height", Math.round((HEIGHT + TOP) * scale));
 
@@ -210,13 +220,13 @@ function drawScore(notes, bars, lanesForPlayer, chords = currentChords()) {
   // 會捲動的部分
   scroller = el("g", { class: "scroller" }, ui.svg);
 
-  for (let b = 0; b < COUNT_IN; b++) {
+  for (let b = 0; !preview && b < COUNT_IN; b++) {
     const t = el("text", { x: xOf(b - COUNT_IN), y: 78, class: "count-in" }, scroller);
     t.textContent = b + 1;
   }
 
   for (let bar = 0; bar <= bars; bar++) {
-    const x = xOf(bar * 4) - PX_BEAT * 0.35;
+    const x = xOf(bar * 4) - beatWidth * 0.35;
     el("line", { x1: x, x2: x, y1: STAFF_TOP, y2: STAFF_TOP + 4 * STAFF_GAP, class: bar === bars ? "barline end" : "barline" }, scroller);
     if (bar < bars) {
       const n = el("text", { x: x + 4, y: 36, class: "bar-no" }, scroller);
@@ -273,7 +283,7 @@ function drawScore(notes, bars, lanesForPlayer, chords = currentChords()) {
   }
   el("line", { x1: layout.hitX, x2: layout.hitX, y1: 28, y2: 102, class: "hit-line" }, fixedLayer);
 
-  place(-COUNT_IN);
+  place(preview ? -0.35 : -COUNT_IN);
 }
 
 /**
@@ -378,7 +388,6 @@ function pop(lane, text, kind) {
 /* ---------- 遊戲進行 ---------- */
 
 let run = null;
-let idleNotes = [];
 
 function newStats() {
   return Object.fromEntries(LANES.map((l) => [l, { perfect: 0, good: 0, miss: 0, offsets: [] }]));
@@ -388,24 +397,23 @@ function start({ demo = false } = {}) {
   const ctx = unlock();
   stop({ quiet: true });
   const lanes = demo ? [] : playerLanes();
-  if (!demo && lanes.length === 0) {
-    ui.banner.textContent = "至少勾一個「我要打的聲部」";
-    return;
-  }
-  document.activeElement?.blur?.();
-  ui.result.hidden = true;
-
+  ui.error.textContent = "";
   const bars = demo ? pattern.bars * 2 : +ui.length.value;
   const spb = 60 / +ui.tempo.value;
   const notes = expand(bars);
-  if (!demo && !notes.some((n) => lanes.includes(n.lane))) {
-    ui.banner.textContent = "你要打的聲部在這個節奏裡沒有音符，換個聲部或編輯節奏";
+  if (!demo && !lanes.length) {
+    ui.error.textContent = "請先勾選至少一個要打的聲部。";
+  } else if (!notes.length) {
+    ui.error.textContent = "節奏是空的。請在編輯器加上音符，或選其他節奏。";
+  } else if (!demo && !notes.some((n) => lanes.includes(n.lane))) {
+    ui.error.textContent = "勾選的聲部沒有音符。請改選其他聲部或編輯節奏。";
+  }
+  if (ui.error.textContent) {
+    ui.error.scrollIntoView({ block: "nearest", behavior: "instant" });
     return;
   }
-  if (!notes.length) {
-    ui.banner.textContent = "這個節奏是空的，先到「編輯節奏」點幾格";
-    return;
-  }
+  ui.result.hidden = true;
+  openEditor(false);
   drawScore(notes, bars, lanes);
 
   const t0 = ctx.currentTime + 0.25; // 數拍第一拍
@@ -438,23 +446,27 @@ function start({ demo = false } = {}) {
   tick();
   run.raf = requestAnimationFrame(frame);
   setRunning(true);
-  ui.banner.textContent = demo ? "示範：仔細聽三個聲部怎麼疊在一起" : "";
-  ui.combo.textContent = "";
+  ui.start.focus({ preventScroll: true });
+  ui.banner.textContent = "預備四拍";
+  if (demo) Object.values(ui.pads).forEach((pad) => pad.classList.remove("active"));
   updateLive();
+  $(".instrument").scrollIntoView({ block: "nearest", behavior: "instant" });
 }
 
 /** 進行中的即時分數 */
 function updateLive() {
-  if (!run || run.demo) {
-    if (!run) return;
-    ui.live.textContent = "";
+  if (!run) return;
+  if (run.demo) {
+    ui.live.textContent = "示範中 · 電腦演奏全部聲部";
+    ui.combo.textContent = "";
     return;
   }
   const t = { perfect: 0, good: 0, miss: 0 };
   for (const lane of run.lanes) for (const k in t) t[k] += run.stats[lane][k];
   const judged = t.perfect + t.good + t.miss;
   const acc = judged ? Math.round(((t.perfect + t.good * 0.5) / judged) * 100) : 100;
-  ui.live.innerHTML = `Perfect <b>${t.perfect}</b>・Good <b>${t.good}</b>・<span class="miss">Miss ${t.miss}</span>${run.stray ? `・多打 ${run.stray}` : ""}・準確率 <b>${acc}%</b>`;
+  ui.live.innerHTML = `<span>準確率 <b>${judged ? acc + "%" : "待判定"}</b></span><span>Perfect ${t.perfect} · Good ${t.good} · Miss ${t.miss}${run.stray ? ` · 多打 ${run.stray}` : ""}</span>`;
+  ui.combo.textContent = `${run.combo} combo`;
 }
 
 function tick() {
@@ -473,10 +485,12 @@ function frame() {
   const beatPos = (h - run.t0) / run.spb - COUNT_IN;
   place(beatPos);
 
-  if (beatPos < 0 && !run.demo) {
-    ui.banner.textContent = `${Math.floor(beatPos) + COUNT_IN + 1}…`;
-  } else if (!run.demo && ui.banner.textContent.endsWith("…")) {
-    ui.banner.textContent = "";
+  const beat = Math.max(-COUNT_IN, Math.floor(beatPos));
+  if (run.lastBeat !== beat) {
+    run.lastBeat = beat;
+    const phase = beat < 0 ? `預備 ${beat + COUNT_IN + 1} / 4`
+      : `${run.demo ? "示範" : "練習"}　${Math.min(run.bars, Math.floor(beat / 4) + 1)} / ${run.bars} 小節`;
+    ui.banner.textContent = `${phase} · 停止後可改節奏、按鍵與播放設定`;
   }
 
   const judgeNow = h - latency();
@@ -504,7 +518,6 @@ function frame() {
     cueMarks[lane]?.style.setProperty("--k", next ? Math.max(0, 1 - Math.abs(dt) / (run.spb * 0.5)) : 0);
     if (next && !next.el.classList.contains("is-next")) next.el.classList.add("is-next");
   }
-  ui.combo.textContent = run.combo >= 4 ? `${run.combo} combo` : "";
 
   if (h > run.endTime + GOOD + 0.2) return finish();
   run.raf = requestAnimationFrame(frame);
@@ -578,7 +591,7 @@ function finish() {
   stop({ quiet: true });
   ui.combo.textContent = "";
   if (r.demo) {
-    ui.banner.textContent = "示範結束。勾選要打的聲部，按「開始」換你";
+    ui.banner.textContent = "示範結束。按「開始」換你打。";
     return;
   }
   ui.banner.textContent = "";
@@ -601,37 +614,47 @@ function showResult(r) {
   if (!offsets.length) feel = "這一輪沒有打中任何音符。先放慢速度，或只打一個聲部試試。";
   else if (mean < -20) feel = `平均早了 ${Math.round(-mean)} ms，有點趕拍。Bossa nova 要放鬆，跟著大鼓走。`;
   else if (mean > 20) feel = `平均晚了 ${Math.round(mean)} ms，有點拖拍。如果每次都晚，也可能是耳機延遲，可以到下面「聲音延遲校正」調整。`;
-  else feel = `平均只差 ${Math.round(Math.abs(mean))} ms，拍子很穩。`;
+  else feel = `打中的音符平均偏差 ${Math.round(Math.abs(mean))} ms。`;
 
   let next;
   if (score >= 90 && r.lanes.length < 3) next = "很穩！下一輪再多勾一個聲部。";
-  else if (score >= 90) next = `三個聲部都拿下了，把速度調到 ${Math.min(160, +ui.tempo.value + 10)} 挑戰看看。`;
+  else if (score >= 90) next = +ui.tempo.value === 160 ? "三個聲部都很穩，換個節奏試試。" : `把速度調到 ${Math.min(160, +ui.tempo.value + 10)} BPM 再試一次。`;
   else if (score >= 70) next = "差一點，同樣的設定再來一次。";
-  else next = "先把速度調慢 10 BPM，或少打一個聲部。";
+  else if (+ui.tempo.value > 50) next = `先把速度調到 ${Math.max(50, +ui.tempo.value - 10)} BPM，再試一次。`;
+  else next = "先聽示範，跟著數拍再試一次。";
 
   ui.result.innerHTML = `
-    <h2>結果</h2>
-    <p class="result-score"><b>${score}</b><span>%</span> <small>最高 ${r.best} combo${r.stray ? `・多打 ${r.stray} 下` : ""}</small></p>
+    <h2>練習結果 · ${ui.tempo.value} BPM · ${r.bars} 小節</h2>
+    <p class="result-score"><b>${score}%</b> 準確率 <small>最高 ${r.best} combo${r.stray ? `・多打 ${r.stray} 下` : ""}</small></p>
     <table>
       <thead><tr><th>聲部</th><th>Perfect</th><th>Good</th><th>Miss</th><th>準確率</th></tr></thead>
       <tbody>${rows.map((x) => `<tr><th>${LANE_NAME[x.lane]}</th><td>${x.perfect}</td><td>${x.good}</td><td>${x.miss}</td><td>${x.acc}%</td></tr>`).join("")}</tbody>
     </table>
     <p>${feel}</p>
-    <p>${next}</p>
-    <div class="actions"><button class="btn primary" type="button" data-r-again>再來一次</button></div>`;
+    <p class="lab-context">${next}</p>
+    <div class="lab-actions">
+      <button class="btn primary" type="button" data-r-again>再來一次</button>
+      <button class="btn" type="button" data-r-adjust>調整設定</button>
+    </div>`;
   ui.result.hidden = false;
   ui.banner.textContent = "這一輪結束，結果在下面";
-  ui.result.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  ui.result.focus({ preventScroll: true });
+  ui.result.scrollIntoView({ behavior: "instant", block: "start" });
+  $("[data-r-adjust]").addEventListener("click", () => {
+    $(".play-settings").open = true;
+    ui.tempo.focus();
+  });
   $("[data-r-again]", ui.result).addEventListener("click", () => start());
 }
 
 function setRunning(on) {
+  $(".drums").classList.toggle("running", on);
   ui.start.textContent = on ? "停止" : "開始";
   ui.start.classList.toggle("primary", !on);
   ui.demo.disabled = on;
   const keyButtons = document.querySelectorAll("[data-rebind], [data-rebind-reset]");
   const editorButtons = ui.editor.querySelectorAll("button");
-  for (const c of [ui.tempo, ui.length, ui.click, ui.backing, ui.preset, ...ui.lanes, ...keyButtons, ...editorButtons]) c.disabled = on;
+  for (const c of [ui.edit, ui.tempo, ui.length, ui.click, ui.backing, ui.preset, ...ui.lanes, ...keyButtons, ...editorButtons]) c.disabled = on;
   if (on && rebinding) {
     rebinding = null;
     refreshKeyLabels();
@@ -640,8 +663,12 @@ function setRunning(on) {
 
 function idle() {
   if (run) return;
-  idleNotes = expand(+ui.length.value);
-  drawScore(idleNotes, +ui.length.value, playerLanes());
+  const lanes = playerLanes();
+  drawScore(expand(+ui.length.value), +ui.length.value, lanes, true);
+  ui.error.textContent = "";
+  ui.combo.textContent = "";
+  ui.live.textContent = "亮色音符由你打，其他聲部由電腦打。";
+  for (const lane of LANES) ui.pads[lane].classList.toggle("active", lanes.includes(lane));
 }
 
 /* ---------- 輸入 ---------- */
@@ -668,7 +695,9 @@ for (const [lane, pad] of Object.entries(ui.pads)) {
     e.preventDefault();
     hit(lane, e.timeStamp);
   });
-  pad.addEventListener("keydown", (e) => e.code === "Enter" && hit(lane, e.timeStamp));
+  pad.addEventListener("click", (e) => {
+    if (!e.detail) hit(lane, e.timeStamp);
+  });
 }
 
 // MIDI：電子鼓照 General MIDI 鼓組對應，一般鍵盤則依音域分三區
@@ -682,9 +711,18 @@ function midiLane(note) {
 }
 
 $("[data-r-midi]").addEventListener("click", async () => {
+  unlock();
   const status = $("[data-r-midi-status]");
+  const report = (message) => {
+    status.textContent = message;
+    const bounds = $("[data-r-midi]").getBoundingClientRect();
+    if (bounds.top < innerHeight && bounds.bottom > 0) {
+      status.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  };
+  status.classList.remove("success");
   if (!navigator.requestMIDIAccess) {
-    status.textContent = "這個瀏覽器不支援 MIDI，請改用 Chrome 或 Edge。";
+    report("這個瀏覽器不支援 MIDI，請改用 Chrome 或 Edge。");
     return;
   }
   try {
@@ -698,12 +736,13 @@ $("[data-r-midi]").addEventListener("click", async () => {
           if ((st & 0xf0) === 0x90 && vel > 0) hit(midiLane(note), m.timeStamp, Math.max(0.4, vel / 127));
         };
       }
-      status.textContent = names.length ? `已連接：${names.join("、")}（低音區大鼓、中音區 cross-stick、高音區 hi-hat）` : "沒有偵測到 MIDI 裝置。";
+      status.classList.toggle("success", !!names.length);
+      report(names.length ? `已連接：${names.join("、")}（低音區大鼓、中音區 cross-stick、高音區 hi-hat）` : "找不到 MIDI 裝置，插上後會自動連接。");
     };
     bind();
     access.onstatechange = bind;
   } catch {
-    status.textContent = "沒有取得 MIDI 權限。";
+    report("請在瀏覽器的網站設定中允許 MIDI，再試一次。");
   }
 });
 
@@ -738,7 +777,8 @@ let rebinding = null;
 function refreshKeyLabels() {
   for (const k of document.querySelectorAll("[data-key-label]")) k.textContent = keyLabel(keymap[k.dataset.keyLabel]);
   for (const b of document.querySelectorAll("[data-rebind]")) {
-    b.textContent = rebinding === b.dataset.rebind ? "請按一個鍵…（Esc 取消）" : "更改";
+    b.textContent = rebinding === b.dataset.rebind ? "請按新鍵" : "更改";
+    b.setAttribute("aria-label", b.textContent + " " + LANE_NAME[b.dataset.rebind]);
     b.classList.toggle("primary", rebinding === b.dataset.rebind);
   }
 }
@@ -836,26 +876,30 @@ function stepLabel(lane, pos) {
 }
 
 function buildGrid() {
-  const add = (tag, cls, text) => {
-    const node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text != null) node.textContent = text;
-    ui.grid.append(node);
-    return node;
-  };
-  const cellCls = (i) => `${i % 2 === 0 ? " on-beat" : ""}${i === pattern.grid ? " bar2" : ""}`;
   ui.grid.replaceChildren();
-  add("span", "row-name", "");
-  for (let i = 0; i < CELLS; i++) add("span", `count${cellCls(i)}`, COUNT_WORDS[i % pattern.grid]);
-  for (const lane of LANES) {
-    add("span", "row-name", LANE_NAME[lane]);
-    for (let i = 0; i < CELLS; i++) {
-      const b = add("button", `step${cellCls(i)}`);
-      b.type = "button";
-      b.dataset.lane = lane;
-      b.dataset.pos = i;
-      b.setAttribute("aria-label", stepLabel(lane, i));
+  for (let bar = 0; bar < pattern.bars; bar++) {
+    const group = document.createElement("div");
+    group.className = "step-bar";
+    const heading = document.createElement("h3");
+    heading.textContent = `第 ${bar + 1} 小節`;
+    group.append(heading);
+    for (const lane of LANES) {
+      const name = document.createElement("span");
+      name.textContent = LANE_NAME[lane];
+      group.append(name);
+      for (let i = 0; i < pattern.grid; i++) {
+        const pos = bar * pattern.grid + i;
+        const b = document.createElement("button");
+        b.className = "step";
+        b.type = "button";
+        b.dataset.lane = lane;
+        b.dataset.pos = pos;
+        b.textContent = COUNT_WORDS[i];
+        b.setAttribute("aria-label", stepLabel(lane, pos));
+        group.append(b);
+      }
     }
+    ui.grid.append(group);
   }
   refreshGrid();
 }
@@ -944,18 +988,21 @@ ui.share.addEventListener("click", async () => {
   history.replaceState(null, "", url);
   try {
     await navigator.clipboard.writeText(url);
-    ui.shareStatus.textContent = "已複製連結，貼給同學就能打同一個節奏";
+    ui.shareStatus.classList.add("success");
+    ui.shareStatus.textContent = "已複製這兩小節的分享連結。";
   } catch {
-    ui.shareStatus.textContent = `複製失敗，請手動複製網址列：${url}`;
+    ui.shareStatus.classList.remove("success");
+    ui.shareStatus.textContent = `無法自動複製。請複製網址列或這個連結　${url}`;
   }
+  ui.shareStatus.scrollIntoView({ block: "nearest", behavior: "instant" });
 });
 
 /* ---------- 控制項 ---------- */
 
 ui.start.addEventListener("click", () => (run ? stop() : start()));
 ui.demo.addEventListener("click", () => start({ demo: true }));
-ui.tempo.addEventListener("input", () => { syncOutputs(); save(); });
-ui.latency.addEventListener("input", () => { syncOutputs(); save(); });
+ui.tempo.addEventListener("input", save);
+ui.latency.addEventListener("input", save);
 ui.length.addEventListener("change", () => { save(); idle(); });
 ui.click.addEventListener("change", save);
 ui.backing.addEventListener("change", () => { save(); idle(); });

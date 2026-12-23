@@ -6,7 +6,7 @@ import {
 } from "./theory.js";
 import { unlock, playNote, playChord, Player, Band, now } from "./audio.js";
 import { Keyboard } from "./keyboard.js";
-import { NoteInput, bindInputPanel } from "./input.js";
+import { NoteInput, bindInputPanel, bindModes } from "./input.js";
 
 const DATA = JSON.parse(document.getElementById("lab-data").textContent);
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -50,30 +50,30 @@ function chordNotes(rootPc, quality) {
   return [bass, ...shell];
 }
 
+let examples = [];
+function stopExample() {
+  examples.forEach((cancel) => cancel());
+  examples = [];
+}
+
 function playScaleOver(rootPc, quality, steps) {
   unlock();
   const t = now() + 0.05;
-  playChord(chordNotes(rootPc, quality), { when: t, dur: 0.25 * (steps.length + 2) + 0.6, vel: 0.45 });
+  stopExample();
+  examples.push(playChord(chordNotes(rootPc, quality), { when: t, dur: 0.25 * (steps.length + 2) + 0.6, vel: 0.45 }));
   const start = 60 + mod12(rootPc - 60);
-  [...steps, 12].forEach((s, i) => playNote(start + s, { when: t + 0.35 + i * 0.25, dur: 0.24, vel: 0.7 }));
+  examples.push(...[...steps, 12].map((s, i) => playNote(start + s, { when: t + 0.35 + i * 0.25, dur: 0.24, vel: 0.7 })));
 }
 
 /* ---------- 模式切換 ---------- */
 
-for (const tab of document.querySelectorAll("[data-mode]")) {
-  tab.addEventListener("click", () => setMode(tab.dataset.mode));
-}
-
 function setMode(next) {
   mode = next;
-  for (const tab of document.querySelectorAll("[data-mode]")) {
-    tab.setAttribute("aria-selected", String(tab.dataset.mode === next));
-  }
-  for (const panel of document.querySelectorAll("[data-panel]")) panel.hidden = panel.dataset.panel !== next;
   if (next === "quiz") {
     stopJam();
     showQuestion();
   } else {
+    stopExample();
     keyboard.clearMarks();
     renderChart();
   }
@@ -93,10 +93,14 @@ function newQuestion() {
 }
 
 function showQuestion() {
+  stopExample();
+  $("[data-q-listen]").textContent = "聽和弦";
   quiz.q = quiz.q && !quiz.answered ? quiz.q : newQuestion();
   quiz.answered = false;
   const { rule, rootPc, options } = quiz.q;
-  let chord = chordSymbol(rootPc, rule.quality);
+  const symbol = chordSymbol(rootPc, rule.quality);
+  $("[data-panel=quiz] h2").textContent = `${symbol} 適合配哪個音階？`;
+  let chord = symbol;
   if (rule.target) chord += ` → ${chordSymbol(mod12(rootPc + rule.target.interval), rule.target.quality)}`;
   $("[data-q-chord]").textContent = chord;
   $("[data-q-context]").textContent = rule.context;
@@ -110,7 +114,13 @@ function showQuestion() {
       b.type = "button";
       b.className = "choice";
       b.dataset.id = id;
-      b.textContent = `${pcName(rootPc)} ${DATA.scales[id].name}`;
+      const [name, translation] = DATA.scales[id].name.split("（");
+      b.textContent = `${pcName(rootPc)} ${name}`;
+      if (translation) {
+        const detail = document.createElement("span");
+        detail.textContent = translation.replace("）", "");
+        b.append(detail);
+      }
       b.addEventListener("click", () => answer(id, b));
       return b;
     }),
@@ -136,15 +146,23 @@ function answer(id, button) {
   quiz.streak = exact ? quiz.streak + 1 : okay ? quiz.streak : 0;
 
   for (const b of document.querySelectorAll("[data-q-options] .choice")) {
-    b.disabled = true;
-    if (b.dataset.id === rule.answer) b.classList.add("is-correct");
+    b.setAttribute("aria-disabled", "true");
+    b.tabIndex = -1;
+    if (b.dataset.id === rule.answer) {
+      b.classList.add("is-correct");
+      b.prepend("✓ ");
+    }
   }
-  if (!okay) button.classList.add("is-wrong");
+  if (!okay) {
+    button.classList.add("is-wrong");
+    button.prepend("× ");
+  }
 
-  const verdict = exact ? "答對了。" : okay ? "可以這樣用，不過老師更推薦另一個。" : "再想想。";
+  const verdict = exact ? "答對了。" : okay ? "這個也可以。" : "答錯了。";
+  $("[data-q-feedback]").classList.toggle("error", !okay);
   $("[data-q-feedback]").textContent = `${verdict}${rule.tip}`;
   $("[data-q-next]").hidden = false;
-  $("[data-q-next]").focus();
+  $("[data-q-listen]").textContent = "再聽音階";
 
   showScale(rootPc, rule.quality, rule.answer);
   playScaleOver(rootPc, rule.quality, DATA.scales[rule.answer].steps);
@@ -171,12 +189,16 @@ function updateScore() {
 $("[data-q-next]").addEventListener("click", () => {
   quiz.q = null;
   showQuestion();
+  $("[data-q-listen]").focus({ preventScroll: true });
 });
 
 $("[data-q-listen]").addEventListener("click", () => {
   const { rule, rootPc } = quiz.q;
   if (quiz.answered) playScaleOver(rootPc, rule.quality, DATA.scales[rule.answer].steps);
-  else playChord(chordNotes(rootPc, rule.quality), { dur: 1.4 });
+  else {
+    stopExample();
+    examples.push(playChord(chordNotes(rootPc, rule.quality), { dur: 1.4 }));
+  }
 });
 
 /* ---------- Jam 模式 ---------- */
@@ -198,11 +220,16 @@ function loadProgression() {
 
 function renderChart() {
   loadProgression();
+  const first = jam.bars[0];
+  $("[data-jam-chord]").textContent = chordSymbol(first.rootPc, first.quality);
+  $("[data-jam-scale]").textContent = "預備四拍，從第一小節開始。";
+  $("[data-jam-tip]").textContent = "跟著伴奏彈，試著在拍點落到和弦音。";
   $("[data-jam-chart]").replaceChildren(
     ...jam.bars.map((b, i) => {
       const li = document.createElement("li");
       li.dataset.bar = i;
-      li.innerHTML = `<b>${chordSymbol(b.rootPc, b.quality)}</b><small>${DATA.scales[b.scale].name}</small>`;
+      const scale = DATA.scales[b.scale].name.split("（")[0];
+      li.innerHTML = `<b>${chordSymbol(b.rootPc, b.quality)}</b><small>${scale}</small>`;
       return li;
     }),
   );
@@ -211,7 +238,6 @@ function renderChart() {
 progSelect.addEventListener("change", () => {
   const was = band.playing;
   stopJam();
-  renderChart();
   if (was) startJam();
 });
 
@@ -228,6 +254,8 @@ function startJam() {
   loadProgression();
   jam.stats = { notes: 0, inScale: 0, onBeat: 0 };
   updateStats();
+  $("[data-jam-tip]").textContent = "";
+  $("[data-jam-scale]").textContent = "預備";
   band.start({ bars: jam.bars, bpm: Number(tempo.value), onBeat });
   startBtn.textContent = "停止";
   startBtn.classList.remove("primary");
@@ -238,29 +266,28 @@ function stopJam() {
   jam.current = null;
   startBtn.textContent = "開始伴奏";
   startBtn.classList.add("primary");
-  $("[data-jam-chord]").textContent = "按「開始伴奏」，數四拍後進來";
-  $("[data-jam-scale]").textContent = "";
-  $("[data-jam-tip]").textContent = "";
-  for (const li of document.querySelectorAll("[data-jam-chart] li")) li.classList.remove("is-now");
+  keyboard.clearMarks();
+  renderChart();
 }
 
 function onBeat({ countIn, beat, bar, chord }) {
   if (countIn) {
-    $("[data-jam-chord]").textContent = `預備… ${beat + 1}`;
+    $("[data-jam-scale]").textContent = `預備　${beat + 1} / 4`;
     return;
   }
   if (beat !== 0) return;
   for (const li of document.querySelectorAll("[data-jam-chart] li")) {
     li.classList.toggle("is-now", Number(li.dataset.bar) === bar);
   }
-  if (jam.current !== chord) showChord(chord);
+  showChord(chord);
 }
 
 function showChord(chord) {
   jam.current = chord;
   const scale = DATA.scales[chord.scale];
   $("[data-jam-chord]").textContent = chordSymbol(chord.rootPc, chord.quality);
-  $("[data-jam-scale]").textContent = `${pcName(chord.rootPc)} ${scale.name}`;
+  const bar = jam.bars.indexOf(chord) + 1;
+  $("[data-jam-scale]").textContent = `${pcName(chord.rootPc)} ${scale.name.split("（")[0]} · ${bar} / ${jam.bars.length}`;
   const rule = DATA.rules.find((r) => r.quality === chord.quality && r.answer === chord.scale);
   $("[data-jam-tip]").textContent = rule ? rule.tip : "";
   if (hints.checked) showScale(chord.rootPc, chord.quality, chord.scale);
@@ -277,17 +304,18 @@ function judge(midi) {
   if (inScale || inChord) jam.stats.inScale++;
   if (inChord && band.offBeat() < 0.09) jam.stats.onBeat++;
   keyboard.flash(midi, inChord ? "hit-good" : inScale ? "hit-tense" : "hit-out");
-  updateStats();
+  updateStats(inChord ? "和弦音" : inScale ? "延伸音" : "音階外");
 }
 
-function updateStats() {
+function updateStats(last = "") {
   const s = jam.stats;
   $("[data-jam-stats]").textContent = s.notes
-    ? `彈了 ${s.notes} 個音，${Math.round((s.inScale / s.notes) * 100)}% 在音階裡，${s.onBeat} 次在拍點上落到和弦音`
+    ? `${last} · 共 ${s.notes} 音，音階內 ${Math.round((s.inScale / s.notes) * 100)}%，和弦音對拍 ${s.onBeat} 次`
     : "";
 }
 
 /* ---------- 開始 ---------- */
 
 $("[data-jam-tempo-out]").textContent = tempo.value;
-setMode("quiz");
+bindModes(setMode);
+keyboard.reveal(60, 71);

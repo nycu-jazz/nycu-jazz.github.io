@@ -56,6 +56,15 @@ function pianoVoice(midi, vel, when) {
   o1.start(t);
   o2.start(t);
   return {
+    cancel() {
+      // 已排程的示範音也要取消，包括還沒發聲的下一個和弦。
+      const s = ctx.currentTime;
+      g.gain.cancelScheduledValues(s);
+      if (s <= t) g.gain.setValueAtTime(0, s);
+      else g.gain.setTargetAtTime(0, s, 0.01);
+      o1.stop(s + 0.05);
+      o2.stop(s + 0.05);
+    },
     stop(at) {
       const s = Math.max(at ?? ctx.currentTime, t + 0.02);
       g.gain.cancelScheduledValues(s);
@@ -70,13 +79,16 @@ function pianoVoice(midi, vel, when) {
 export function playNote(midi, { when, dur = 0.5, vel = 0.7 } = {}) {
   unlock();
   const t = when ?? ctx.currentTime;
-  pianoVoice(midi, vel, t).stop(t + dur);
+  const voice = pianoVoice(midi, vel, t);
+  voice.stop(t + dur);
+  return voice.cancel;
 }
 
 export function playChord(midis, { when, dur = 1.2, vel = 0.6, roll = 0 } = {}) {
   unlock();
   const t = when ?? ctx.currentTime;
-  midis.forEach((m, i) => playNote(m, { when: t + i * roll, dur, vel }));
+  const cancels = midis.map((m, i) => playNote(m, { when: t + i * roll, dur, vel }));
+  return () => cancels.forEach((cancel) => cancel());
 }
 
 /** 使用者即時彈奏，支援延音踏板 */
@@ -400,7 +412,8 @@ export class Band {
 
   notify(t, info) {
     const delay = Math.max(0, (t - ctx.currentTime) * 1000);
-    setTimeout(() => this.playing && this.onBeat?.(info), delay);
+    const timer = this.timer;
+    setTimeout(() => this.timer === timer && this.onBeat?.(info), delay);
   }
 }
 

@@ -1,95 +1,158 @@
 """Jazz Lab 各頁的內容。外框與資源版本由 build.py 處理。"""
 from html import escape as e
 
-LAB_INPUT = """<div class="lab-input" data-input>
-      <span class="qwerty-help">電腦鍵盤：<kbd>A</kbd>–<kbd>'</kbd> 彈白鍵，<kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> 彈黑鍵，<kbd>Z</kbd> / <kbd>X</kbd> 換八度（<kbd>A</kbd> 目前是 <span data-octave>C4</span>）</span>
-      <button class="btn" type="button" data-midi-connect>連接 MIDI 鍵盤</button>
-      <span data-midi-status aria-live="polite"></span>
-    </div>"""
+
+def diagram(slug, lab):
+    """第一個節奏的兩小節、C 大調音階或 Cmaj7 的 3、7 音。"""
+    shapes = []
+    if slug == "rhythm":
+        lanes = lab["rhythms"][0]["presets"][0]["lanes"]
+        for i in range(16):
+            x = 12 + i * 20
+            shapes.append(f'<path d="M{x} 4v78" stroke="var(--line-strong)"/>')
+            for j, lane in enumerate(("hihat", "cross", "kick")):
+                y = 17 + j * 26
+                if i not in lanes[lane]:
+                    shapes.append(f'<circle cx="{x}" cy="{y}" r="2" fill="var(--muted)"/>')
+                elif j == 0:
+                    shapes.append(f'<path d="M{x-4} 13l8 8m0-8l-8 8" stroke="currentColor" stroke-width="2"/>')
+                elif j == 1:
+                    shapes.append(f'<circle cx="{x}" cy="{y}" r="7"/>')
+                else:
+                    shapes.append(f'<rect x="{x-5}" y="{y-5}" width="10" height="10" fill="var(--ivory)"/>')
+        shapes.append('<path d="M162 0v86" stroke="currentColor"/>')
+        width = 324
+    else:
+        for i in range(8):
+            x = 18 * i
+            color = "currentColor" if slug == "voicing" and i in (2, 6) else "var(--ivory)"
+            shapes.append(f'<rect x="{x}" y="5" width="17" height="76" fill="{color}"/>')
+            if i in (1, 2, 4, 5, 6):
+                shapes.append(f'<rect x="{x-6}" y="5" width="11" height="45" fill="var(--ebony)"/>')
+            if slug == "scales":
+                shapes.append(f'<circle cx="{x+8}" cy="68" r="4" fill="var(--brass-deep)"/>')
+        width = 144
+    return f'<svg class="lab-diagram" viewBox="0 0 {width} 86" fill="currentColor" aria-hidden="true">{"".join(shapes)}</svg>'
+
+
+def practice(card, lab, root=""):
+    slug = card["slug"]
+    state = "完成" if slug == "rhythm" else "試用版"
+    return f"""<a class="practice {slug}" href="{root}{e(slug)}/">
+      {diagram(slug, lab)}
+      <span class="practice-copy"><span class="practice-state">{state}</span>
+        <strong>{e(card["title"])}</strong>{e(card["desc"])}</span>
+      <span class="practice-arrow" aria-hidden="true">→</span>
+    </a>"""
 
 
 def home(lab, ext):
-    intro = (
-        '這裡收藏了<a href="https://www.mitchlinmusic.com/">林明學</a>老師在'
-        f'{ext("https://timetable.nycu.edu.tw/?r=main/crsoutline&Acy=115&Sem=1&CrsNo=514025&lang=zh-tw", "課堂上")}'
-        "傳授的寶貴知識：<br>從基本的觀念與練習，一路到老師私藏的即興絕招。快來試試看，解鎖你的新技能！"
+    course = ext("https://timetable.nycu.edu.tw/?r=main/crsoutline&Acy=115&Sem=1&CrsNo=514025&lang=zh-tw", "課程大綱")
+    ready = "".join(practice(c, lab) for c in lab["cards"] if not c.get("wip"))
+    planned = "".join(
+        f'<li><a href="{e(c["slug"])}/">{e(c["title"])}<span>施工中 <span aria-hidden="true">→</span></span></a></li>'
+        for c in lab["cards"] if c.get("wip")
     )
-    cards = "\n".join(
-        f'      <li><a href="{e(c["slug"])}/"><b>{e(c["title"])}</b><span>{e(c["desc"])}</span><em>開始練習</em></a></li>'
-        for c in lab["cards"]
-    )
-    body = f"""<section class="lab-hero">
-  <div class="wrap">
-    <h1>Jazz Lab</h1>
-    <p>{intro}</p>
-  </div>
-</section>
-<section class="lab-stage">
-  <div class="wrap">
-    <ul class="lab-list">
-{cards}
-    </ul>
-  </div>
-</section>"""
-    return body
+    return f"""<div class="wrap lab-stage lab-home">
+  <header class="lab-intro">
+    <h1>Jazz <span>Lab</span></h1>
+    <p>爵士和聲、即興與合奏的課後練習<br>
+      <a href="https://www.mitchlinmusic.com/">授課老師</a> · {course}</p>
+  </header>
+  <nav class="practices" aria-label="可用的練習">{ready}</nav>
+  <section class="planned"><h2>製作中的練習</h2><ul>{planned}</ul></section>
+</div>"""
 
 
 def wip(card, lab):
-    ready = "".join(
-        f'<a class="btn" href="../{e(c["slug"])}/">{e(c["title"])}</a>'
-        for c in lab["cards"] if not c.get("wip")
-    )
-    body = f"""<section class="lab-hero">
-  <div class="wrap">
-    <h1>{e(card["title"])}</h1>
-    <p>{e(card["desc"])}</p>
-  </div>
-</section>
-<section class="lab-stage">
-  <div class="wrap">
-    <div class="lab-wip">
-      <p class="lab-wip-badge">施工中</p>
-      <p>這個練習還在製作中，完成後就會出現在這裡。先玩玩看已經做好的：</p>
-      <div class="actions">{ready}</div>
-      <p><a href="../">← 回 Jazz Lab</a></p>
-    </div>
-  </div>
-</section>"""
-    return body
+    slug = card["slug"]
+    target = "rhythm" if slug == "bass" else "scales" if slug.endswith("improv") else "voicing"
+    related = next(c for c in lab["cards"] if c["slug"] == target)
+    return f"""<div class="wrap lab-stage lab-wip">
+  <a class="lab-back" href="../">← Jazz Lab</a>
+  <p class="practice-state">施工中</p>
+  <h1>{e(card["title"])}</h1>
+  <p>{e(card["desc"])}</p>
+  <h2>可以先練</h2>
+  {practice(related, lab, "../")}
+</div>"""
+
+
+def header(title, modes=()):
+    tabs = ""
+    if modes:
+        buttons = "".join(
+            f'<button type="button" role="tab" id="tab-{key}" aria-controls="panel-{key}" '
+            f'data-mode="{key}" aria-selected="{str(i == 0).lower()}" tabindex="{0 if i == 0 else -1}">{name}</button>'
+            for i, (key, name) in enumerate(modes)
+        )
+        tabs = f'<div class="lab-tabs" role="tablist" aria-label="練習模式">{buttons}</div>'
+    return f"""<header class="lab-heading">
+    <div><a class="lab-back" href="../">Jazz Lab</a><h1>{title}</h1></div>
+    {tabs}
+  </header>
+  <noscript>請開啟 JavaScript 並重新整理，才能播放聲音、操作樂器及查看練習結果。<a href="../">回 Jazz Lab</a></noscript>"""
+
+
+def panel(key, hidden=False):
+    return (f'<section role="tabpanel" id="panel-{key}" data-panel="{key}" '
+            f'aria-labelledby="tab-{key}"{" hidden" if hidden else ""}>')
 
 
 def rhythm():
-    body = """<section class="lab-hero">
-  <div class="wrap">
-    <h1>常用節奏 Pattern</h1>
-    <p>當一次鼓手：照著捲過來的鼓譜，在音符碰到金色判定線時按下去。可以先只打一個聲部，其他交給電腦，熟了再全部自己來。</p>
+    pads = ""
+    key_rows = ""
+    choices = ""
+    for lane, name, key, hand, icon in (
+        ("cross", "Cross-stick", "F", "左手", "M3 16q17-7 34 0v10q-17 7-34 0z M3 16q17 7 34 0 M7 3l23 13M33 3L10 16"),
+        ("hihat", "Hi-hat", "J", "右手", "M20 2v28M2 15l15-6h6l15 6zM2 19q18 4 36 0zM14 30h12"),
+        ("kick", "大鼓", "空白鍵", "腳", "M7 15a13 13 0 1 0 26 0a13 13 0 1 0-26 0M9 23l-4 7m26-7 4 7M20 30V17m-2 0h4v-4h-4z"),
+    ):
+        choices += f'<label class="check"><input type="checkbox" data-r-lane="{lane}"{" checked" if lane == "cross" else ""}>{name}</label>'
+        pads += f"""<button type="button" class="pad" data-pad="{lane}">
+          <svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true" stroke="currentColor" stroke-width="1.5" fill="none"><path d="{icon}"/></svg>
+          <b>{name}</b><small>{hand} <kbd data-key-label="{lane}">{key}</kbd></small>
+        </button>"""
+        key_rows += f"""<div><span>{name}</span><kbd data-key-label="{lane}">{key}</kbd>
+          <button class="btn" type="button" data-rebind="{lane}">更改</button></div>"""
+    return f"""<div class="wrap lab-stage drums">
+  {header("Bossa Nova")}
+  <div class="lab-controls pattern-bar">
+    <select data-r-preset aria-label="節奏"></select>
+    <button class="btn" type="button" data-r-edit aria-expanded="false" aria-controls="pattern-editor">編輯節奏</button>
+    <div class="lanes-pick" role="group" aria-label="我要打的聲部">
+      <span>我打</span>{choices}
+    </div>
   </div>
-</section>
-<section class="lab-stage">
-  <div class="wrap">
-    <div class="lab-tabs" role="tablist" aria-label="節奏">
-      <button type="button" role="tab" aria-selected="true">Bossa nova</button>
-      <button type="button" role="tab" aria-selected="false" disabled>Swing（施工中）</button>
-      <button type="button" role="tab" aria-selected="false" disabled>Jazz Waltz（施工中）</button>
+  <section class="pattern-editor" id="pattern-editor" data-r-editor hidden aria-label="節奏編輯器">
+    <p>點一下加音，再點一下取消。每格是半拍。</p>
+    <div class="step-grid" data-r-grid></div>
+    <div class="lab-actions">
+      <button class="btn" type="button" data-r-share>複製分享連結</button>
+      <button class="btn" type="button" data-r-clear>全部清空</button>
     </div>
-
-    <div class="lab-controls pattern-bar">
-      <label>節奏<select data-r-preset></select></label>
-      <button class="btn" type="button" data-r-edit aria-expanded="false" aria-controls="pattern-editor">編輯節奏</button>
-    </div>
-    <p class="lab-context" data-r-name></p>
-    <p class="lab-note" data-r-desc></p>
-
-    <section class="pattern-editor" id="pattern-editor" data-r-editor hidden aria-label="節奏編輯器">
-      <p class="lab-note">點格子加上或拿掉音符，下面的鼓譜會跟著變。一格是一個八分音符，共兩小節。改完直接按「開始」就是練這個節奏。</p>
-      <div class="step-grid" data-r-grid></div>
-      <div class="actions editor-actions">
-        <button class="btn" type="button" data-r-share>複製分享連結</button>
-        <button class="btn" type="button" data-r-clear>全部清空</button>
-        <span class="share-status" data-r-share-status aria-live="polite"></span>
+    <p class="notice" data-r-share-status role="status"></p>
+  </section>
+  <div class="instrument">
+    <div class="transport">
+      <div class="lab-actions">
+        <button class="btn primary" type="button" data-r-start>開始</button>
+        <button class="btn" type="button" data-r-demo>聽示範</button>
       </div>
-    </section>
-
+      <p class="drum-banner" data-r-banner>預備四拍，音符碰到金線時敲擊。</p>
+    </div>
+    <p class="notice" data-r-error role="alert"></p>
+    <div class="drum-view" data-r-view>
+      <svg class="drum-score" data-r-svg aria-hidden="true"></svg>
+      <div class="drum-status">
+        <p data-r-live></p><p class="drum-combo" data-r-combo></p>
+      </div>
+    </div>
+    <div class="pads" data-r-pads>{pads}</div>
+  </div>
+  <section class="drum-result" data-r-result hidden tabindex="-1"></section>
+  <details class="play-settings">
+    <summary>播放設定 <span data-r-summary></span></summary>
     <div class="lab-controls rhythm-controls">
       <label><span>速度 <output data-r-tempo-out></output> BPM</span><input type="range" min="50" max="160" step="2" value="80" data-r-tempo></label>
       <label>長度<select data-r-length>
@@ -97,169 +160,140 @@ def rhythm():
         <option value="16">16 小節</option>
         <option value="32">32 小節</option>
       </select></label>
-      <fieldset class="lanes-pick">
-        <legend>我要打的聲部（沒勾的由電腦打）</legend>
-        <label class="check"><input type="checkbox" data-r-lane="hihat">Hi-hat</label>
-        <label class="check"><input type="checkbox" data-r-lane="cross" checked>Cross-stick</label>
-        <label class="check"><input type="checkbox" data-r-lane="kick">大鼓</label>
-      </fieldset>
       <label>伴奏<select data-r-backing></select></label>
       <label class="check"><input type="checkbox" data-r-click>節拍器</label>
     </div>
-
-    <div class="actions rhythm-actions">
-      <button class="btn primary" type="button" data-r-start>開始</button>
-      <button class="btn" type="button" data-r-demo>先聽示範</button>
-    </div>
-
-    <div class="drum-view" data-r-view>
-      <svg class="drum-score" data-r-svg aria-hidden="true"></svg>
-      <div class="drum-status">
-        <p class="drum-banner" data-r-banner aria-live="polite">按「開始」，數四拍後進來</p>
-        <p class="drum-live" data-r-live></p>
-      </div>
-      <p class="drum-combo" data-r-combo></p>
-    </div>
-
-    <div class="pads" data-r-pads>
-      <button type="button" class="pad" data-pad="cross"><b>Cross-stick</b><kbd data-key-label="cross">F</kbd><small>左手</small></button>
-      <button type="button" class="pad" data-pad="hihat"><b>Hi-hat</b><kbd data-key-label="hihat">J</kbd><small>右手</small></button>
-      <button type="button" class="pad" data-pad="kick"><b>大鼓</b><kbd data-key-label="kick">空白鍵</kbd><small>腳</small></button>
-    </div>
-
-    <section class="drum-result" data-r-result hidden aria-live="polite"></section>
-
-    <div class="lab-input">
-      <span class="qwerty-help">電腦鍵盤：<kbd data-key-label="cross">F</kbd> Cross-stick，<kbd data-key-label="hihat">J</kbd> Hi-hat，<kbd data-key-label="kick">空白鍵</kbd> 大鼓，<kbd>Esc</kbd> 停止</span>
-      <button class="btn" type="button" data-r-midi>連接 MIDI 鼓／鍵盤</button>
-      <span data-r-midi-status aria-live="polite"></span>
+  </details>
+  <div class="rhythm-info">
+    <div><h2 data-r-name></h2><p data-r-desc></p></div>
+    <section class="lab-input">
+      <h2>裝置設定</h2>
       <details class="keymap">
         <summary>自訂按鍵</summary>
-        <p>按下「更改」，再按你想用的鍵。和其他聲部撞鍵時會互換。</p>
-        <div class="keymap-rows">
-          <span>Cross-stick</span><kbd data-key-label="cross">F</kbd><button class="btn" type="button" data-rebind="cross">更改</button>
-          <span>Hi-hat</span><kbd data-key-label="hihat">J</kbd><button class="btn" type="button" data-rebind="hihat">更改</button>
-          <span>大鼓</span><kbd data-key-label="kick">空白鍵</kbd><button class="btn" type="button" data-rebind="kick">更改</button>
-        </div>
+        <p>按「更改」後按新鍵。重複的按鍵會互換。按 Esc 取消或停止播放。</p>
+        <div class="keymap-rows">{key_rows}</div>
         <button class="btn" type="button" data-rebind-reset>恢復預設</button>
       </details>
       <details class="latency">
         <summary>聲音延遲校正</summary>
-        <label><span>按得剛好卻一直被判「晚」？用藍牙耳機時通常要調到 150 以上。<output data-r-latency-out></output> ms</span>
+        <label>總是被判定太晚？戴藍牙耳機可先試 150 ms。
+          <span>延遲 <output data-r-latency-out></output> ms</span>
           <input type="range" min="0" max="300" step="5" value="0" data-r-latency></label>
       </details>
-    </div>
+      <button class="btn" type="button" data-r-midi>連接 MIDI 鼓或鍵盤</button>
+      <p class="notice" data-r-midi-status role="status"></p>
+    </section>
   </div>
-</section>"""
-    return body
+</div>"""
+
+
+def piano(legend, jam=False):
+    tip = '<p class="lab-note jam-only" data-jam-tip></p>' if jam else ""
+    return f"""<div class="piano">
+    <div class="lab-kb" data-keyboard></div>
+    <div class="kb-nav" hidden>
+      <button class="btn" data-shift="-1" aria-label="往低音移一個八度">←</button>
+      <input type="range" min="0" value="0" aria-label="鍵盤顯示範圍" data-kb-range>
+      <button class="btn" data-shift="1" aria-label="往高音移一個八度">→</button>
+    </div>
+    <p class="kb-legend">{legend}</p>
+    {tip}
+  </div>
+  <div class="lab-input piano-input" data-input>
+    <details>
+      <summary>電腦鍵盤 <span>A = <span data-octave></span></span></summary>
+      <p>用 A 到 ' 彈白鍵，W E T Y U O P 彈黑鍵。按 Z 降低八度，X 升高八度。也可以用方向鍵選音，按 Enter 彈奏。</p>
+    </details>
+    <button class="btn" type="button" data-midi-connect>連接 MIDI 鍵盤</button>
+    <p class="notice" data-midi-status role="status"></p>
+  </div>"""
 
 
 def scales():
-    body = f"""<section class="lab-hero">
-  <div class="wrap">
-    <h1>和弦配音階</h1>
-    <p>看到一個和弦，要知道該用哪個音階即興。先在問答裡練判斷，再到 Jam 跟著伴奏彈，鍵盤會標出當下和弦的音階。</p>
-  </div>
-</section>
-<section class="lab-stage">
-  <div class="wrap">
-    <div class="lab-tabs" role="tablist" aria-label="模式">
-      <button type="button" role="tab" data-mode="quiz" aria-selected="true">問答</button>
-      <button type="button" role="tab" data-mode="jam" aria-selected="false">即興 Jam</button>
-    </div>
-
-    <div data-panel="quiz">
-      <p class="lab-context" data-q-context></p>
-      <p class="big-chord" data-q-chord></p>
-      <p class="lab-note">這個和弦配哪個音階？鍵盤上亮的是和弦音。</p>
-      <div class="choices" data-q-options></div>
-      <p class="lab-feedback" data-q-feedback aria-live="polite"></p>
-      <div class="actions">
-        <button class="btn" type="button" data-q-listen>再聽一次</button>
-        <button class="btn primary" type="button" data-q-next hidden>下一題</button>
+    legend = """<span><i></i>和弦音</span><span><i class="scale"></i>音階音</span>
+      <span class="jam-only"><i class="right"></i>延伸音</span><span class="jam-only"><i class="out"></i>音階外</span>"""
+    return f"""<div class="wrap lab-stage scales">
+  {header("和弦配音階", (("quiz", "問答"), ("jam", "即興 Jam")))}
+  {panel("quiz")}
+    <div class="workbench">
+      <div>
+        <p class="lab-context" data-q-context></p>
+        <p class="big-chord" data-q-chord></p>
+        <button class="btn" type="button" data-q-listen>聽和弦</button>
       </div>
-      <p class="lab-score" data-q-score></p>
-    </div>
-
-    <div data-panel="jam" hidden>
-      <div class="lab-controls">
-        <label>和弦進行<select data-jam-prog></select></label>
-        <label><span>速度 <output data-jam-tempo-out></output> BPM</span><input type="range" min="60" max="220" value="120" data-jam-tempo></label>
-        <label class="check"><input type="checkbox" checked data-jam-hints>顯示音階</label>
-        <button class="btn primary" type="button" data-jam-start>開始伴奏</button>
+      <div>
+        <h2>第一個和弦適合配哪個音階？</h2>
+        <div class="choices" data-q-options></div>
       </div>
-      <ol class="jam-chart" data-jam-chart></ol>
-      <p class="big-chord" data-jam-chord>按「開始伴奏」，數四拍後進來</p>
-      <p class="lab-context" data-jam-scale></p>
-      <p class="lab-note" data-jam-tip></p>
-      <p class="lab-score" data-jam-stats aria-live="polite"></p>
     </div>
-
-    <div class="lab-kb" data-keyboard></div>
-    <p class="kb-legend">
-      <span><i style="background:var(--brass)"></i>和弦音</span>
-      <span><i style="border:2px solid var(--brass-deep)"></i>音階音</span>
-      <span><i style="background:var(--tense)"></i>彈到延伸音</span>
-      <span><i style="background:var(--out)"></i>彈到音階外</span>
-    </p>
-    {LAB_INPUT}
-  </div>
-</section>"""
-    return body
+    <p class="lab-feedback" data-q-feedback role="status"></p>
+    <div class="lab-actions">
+      <span class="lab-score" data-q-score></span>
+      <button class="btn primary" type="button" data-q-next hidden>下一題 →</button>
+    </div>
+  </section>
+  {panel("jam", True)}
+    <div class="lab-controls jam-controls">
+      <label>和弦進行<select data-jam-prog></select></label>
+      <label><span>速度 <output data-jam-tempo-out></output> BPM</span><input type="range" min="60" max="220" value="120" data-jam-tempo></label>
+      <label class="check"><input type="checkbox" checked data-jam-hints>標出音階</label>
+      <button class="btn primary" type="button" data-jam-start>開始伴奏</button>
+    </div>
+    <ol class="jam-chart" data-jam-chart aria-label="和弦進行，每格一小節"></ol>
+    <div class="jam-now">
+      <p class="big-chord" data-jam-chord></p>
+      <div><p class="lab-context" data-jam-scale></p>
+        <p class="lab-score" data-jam-stats></p></div>
+    </div>
+  </section>
+  {piano(legend, jam=True)}
+</div>"""
 
 
 def voicing():
-    body = f"""<section class="lab-hero">
-  <div class="wrap">
-    <h1>Voicing</h1>
-    <p>同一個和弦有很多種按法。在學習模式比較不同 voicing 的聲響，再到練習模式自己按出來。</p>
+    legend = '<span><i></i>左手</span><span><i class="right"></i>右手</span>'
+    return f"""<div class="wrap lab-stage voicing">
+  {header("Voicing", (("learn", "學習"), ("practice", "練習")))}
+  <div class="lab-controls voice-controls">
+    <label>和弦配置<select data-v-type></select></label>
+    <label>根音<select data-v-root></select></label>
+    <label>和弦<select data-v-quality></select></label>
   </div>
-</section>
-<section class="lab-stage">
-  <div class="wrap">
-    <div class="lab-tabs" role="tablist" aria-label="模式">
-      <button type="button" role="tab" data-mode="learn" aria-selected="true">學習</button>
-      <button type="button" role="tab" data-mode="practice" aria-selected="false">練習</button>
-    </div>
-
-    <div class="lab-controls">
-      <label>Voicing<select data-v-type></select></label>
-      <label>根音<select data-v-root></select></label>
-      <label>和弦<select data-v-quality></select></label>
-    </div>
-
-    <div data-panel="learn">
-      <div class="choices" data-v-variants></div>
-      <p class="big-chord" data-v-title></p>
-      <p class="lab-context" data-v-name></p>
-      <p class="lab-note" data-v-desc></p>
-      <p class="lab-feedback" data-v-notes></p>
-      <p class="lab-context" data-v-progression></p>
-      <div class="actions">
-        <button class="btn primary" type="button" data-v-play>播放</button>
-        <button class="btn" type="button" data-v-251>聽 ii–V–I 的聲部進行</button>
+  {panel("learn")}
+    <div class="workbench">
+      <div>
+        <p class="big-chord" data-v-title></p>
+        <div class="lab-actions">
+          <button class="btn primary" type="button" data-v-play>聽和弦</button>
+          <button class="btn" type="button" data-v-251>聽 ii–V–I</button>
+        </div>
+      </div>
+      <div>
+        <div class="choices" data-v-variants></div>
+        <p class="lab-note" data-v-desc></p>
+        <p class="lab-context" data-v-notes></p>
       </div>
     </div>
-
-    <div data-panel="practice" hidden>
-      <p class="big-chord" data-p-prompt></p>
-      <p class="lab-note">點琴鍵或用電腦鍵盤選音，再按「檢查」。用 MIDI 鍵盤時直接把和弦按下去，放開就會檢查。</p>
-      <div class="actions">
-        <button class="btn primary" type="button" data-p-check>檢查</button>
-        <button class="btn" type="button" data-p-clear>清除</button>
-        <button class="btn" type="button" data-p-answer>看答案</button>
-        <button class="btn" type="button" data-p-next>下一題</button>
+    <p data-v-progression></p>
+  </section>
+  {panel("practice", True)}
+    <div class="workbench">
+      <div>
+        <p class="big-chord" data-p-prompt></p>
+        <p class="lab-score" data-p-score></p>
       </div>
-      <p class="lab-feedback" data-p-feedback aria-live="polite"></p>
-      <p class="lab-score" data-p-score></p>
+      <div>
+        <p class="lab-note">點琴鍵選音，再按一次取消。用 MIDI 鍵盤彈和弦，放開就會自動檢查。</p>
+        <p data-p-selected></p>
+        <div class="lab-actions">
+          <button class="btn primary" type="button" data-p-check>檢查</button>
+          <button class="btn" type="button" data-p-clear>清除</button>
+          <button class="btn" type="button" data-p-answer>看答案</button>
+          <button class="btn" type="button" data-p-next>下一題 →</button>
+        </div>
+      </div>
     </div>
-
-    <div class="lab-kb" data-keyboard></div>
-    <p class="kb-legend">
-      <span><i style="background:var(--brass)"></i>左手</span>
-      <span><i style="background:var(--steel)"></i>右手</span>
-    </p>
-    {LAB_INPUT}
-  </div>
-</section>"""
-    return body
+    <p class="lab-feedback" data-p-feedback role="status"></p>
+  </section>
+  {piano(legend)}
+</div>"""

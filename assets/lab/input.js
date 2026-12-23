@@ -118,9 +118,44 @@ export function bindInputPanel(panel, input) {
   const btn = panel.querySelector("[data-midi-connect]");
   input.onStatus = ({ octave: o, midi: text, midiState }) => {
     if (octave) octave.textContent = o;
-    if (midi) midi.textContent = text;
+    if (midi) {
+      const changed = midi.textContent !== text;
+      midi.classList.toggle("success", midiState === "ok");
+      midi.textContent = text;
+      if (changed && text && document.activeElement === btn) {
+        midi.scrollIntoView({ block: "nearest", behavior: "instant" });
+      }
+    }
     if (btn) btn.hidden = midiState === "ok";
   };
   btn?.addEventListener("click", () => input.connectMidi());
   input.status();
+}
+
+/** 分頁共用一個 Tab 停駐點，方向鍵切換並顯示對應面板。 */
+export function bindModes(onChange) {
+  const tabs = [...document.querySelectorAll("[data-mode]")];
+  function select(tab) {
+    for (const button of tabs) {
+      const active = button === tab;
+      button.tabIndex = active ? 0 : -1;
+      button.setAttribute("aria-selected", active);
+      document.getElementById(button.getAttribute("aria-controls")).hidden = !active;
+    }
+    onChange(tab.dataset.mode);
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => {
+      if (tab.tabIndex !== 0) select(tab);
+    });
+    tab.addEventListener("keydown", (event) => {
+      const index = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tabs.length - 1 }[event.key];
+      if (index === undefined) return;
+      event.preventDefault();
+      const next = tabs[(index + tabs.length) % tabs.length];
+      next.focus();
+      if (next !== tab) select(next);
+    });
+  });
+  select(tabs[0]);
 }

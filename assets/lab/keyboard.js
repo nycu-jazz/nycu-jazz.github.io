@@ -35,10 +35,10 @@ export class Keyboard {
       key.className = black ? "kb-key kb-black" : "kb-key kb-white";
       key.dataset.midi = m;
       key.setAttribute("aria-label", midiName(m));
-      key.tabIndex = -1;
+      key.tabIndex = m === 60 ? 0 : -1;
       if (black) {
-        key.style.left = `calc(${wi * w}% - ${w * 0.3}%)`;
-        key.style.width = `${w * 0.6}%`;
+        key.style.left = `${wi * w}%`;
+        key.style.width = `max(var(--black-min), ${w * 0.6}%)`;
       } else {
         key.style.left = `${wi * w}%`;
         key.style.width = `${w}%`;
@@ -50,10 +50,37 @@ export class Keyboard {
       board.appendChild(key);
     }
 
+    const choose = (key) => {
+      board.querySelector('[tabindex="0"]').tabIndex = -1;
+      key.tabIndex = 0;
+    };
+    board.addEventListener("keydown", (e) => {
+      const midi = Number(e.target.dataset.midi);
+      const next = { ArrowLeft: midi - 1, ArrowRight: midi + 1, Home: this.low, End: this.high }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      const key = this.keys.get(next);
+      if (!key) return;
+      choose(key);
+      key.focus({ preventScroll: true });
+      const bounds = key.getBoundingClientRect();
+      const view = this.el.getBoundingClientRect();
+      if (bounds.left < view.left || bounds.right > view.right) this.reveal(next);
+    });
+    // 鍵盤與讀屏軟體觸發的 click 沒有先前的 pointerdown。
+    board.addEventListener("click", (e) => {
+      const key = e.target.closest(".kb-key");
+      if (!key || e.detail) return;
+      const m = Number(key.dataset.midi);
+      this.onDown?.(m, 0.75, "screen");
+      this.onUp?.(m, "screen");
+    });
     board.addEventListener("pointerdown", (e) => {
       const key = e.target.closest(".kb-key");
       if (!key) return;
       const m = Number(key.dataset.midi);
+      choose(key);
+      key.setPointerCapture(e.pointerId);
       this.pointers.set(e.pointerId, m);
       this.onDown?.(m, 0.75, "screen");
     });
@@ -63,11 +90,31 @@ export class Keyboard {
       this.pointers.delete(e.pointerId);
       this.onUp?.(m, "screen");
     };
-    for (const type of ["pointerup", "pointercancel", "pointerleave"]) board.addEventListener(type, release);
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) board.addEventListener(type, release);
     board.addEventListener("contextmenu", (e) => e.preventDefault());
 
     this.el.replaceChildren(board);
     this.board = board;
+    const nav = this.el.nextElementSibling;
+    const range = nav.querySelector("[data-kb-range]");
+    const sync = () => {
+      const max = this.el.scrollWidth - this.el.clientWidth;
+      nav.hidden = max <= 1;
+      range.max = max;
+      range.value = this.el.scrollLeft;
+      range.setAttribute("aria-valuetext", Math.round(100 * range.value / (max || 1)) + "%");
+    };
+    range.addEventListener("input", () => { this.el.scrollLeft = +range.value; });
+    for (const button of nav.querySelectorAll("[data-shift]")) {
+      button.addEventListener("click", () => {
+        this.el.scrollLeft += +button.dataset.shift * 7 * board.offsetWidth / whites.length;
+      });
+    }
+    this.el.addEventListener("scroll", sync);
+    const observer = new ResizeObserver(sync);
+    observer.observe(board);
+    observer.observe(this.el);
+    sync();
   }
 
   /** 標記音階與和弦：scale、chord 是 pitch class 陣列，labels 是 pc → 文字 */
@@ -78,6 +125,8 @@ export class Keyboard {
       key.classList.toggle("is-chord", chord.includes(pc));
       key.classList.toggle("is-root", pc === root);
       key.querySelector(".kb-label").textContent = labels[pc] ?? "";
+      const kind = chord.includes(pc) ? "和弦音" : scale.includes(pc) ? "音階音" : "";
+      key.setAttribute("aria-label", [midiName(m), kind, labels[pc]].filter(Boolean).join(" "));
     }
   }
 
@@ -90,6 +139,7 @@ export class Keyboard {
       key.classList.toggle("hand-L", n?.hand === "L");
       key.classList.toggle("hand-R", n?.hand === "R");
       key.querySelector(".kb-label").textContent = n?.label ?? "";
+      key.setAttribute("aria-label", n ? `${midiName(m)} ${n.hand === "L" ? "左手" : "右手"} ${n.label}` : midiName(m));
     }
   }
 
@@ -104,7 +154,11 @@ export class Keyboard {
 
   setSelected(midis) {
     const set = new Set(midis);
-    for (const [m, key] of this.keys) key.classList.toggle("is-sel", set.has(m));
+    for (const [m, key] of this.keys) {
+      key.classList.toggle("is-sel", set.has(m));
+      if (midis) key.setAttribute("aria-pressed", set.has(m));
+      else key.removeAttribute("aria-pressed");
+    }
   }
 
   /** 短暫閃一下顏色，用來回饋彈得好不好 */
@@ -117,12 +171,12 @@ export class Keyboard {
     setTimeout(() => key.classList.remove(cls), 450);
   }
 
-  /** 把某個音捲到可視範圍（手機上鍵盤會橫向捲動） */
-  reveal(midi) {
-    const key = this.keys.get(midi);
-    const scroller = this.el;
-    if (!key || scroller.scrollWidth <= scroller.clientWidth) return;
-    const x = key.offsetLeft - scroller.clientWidth / 2 + key.offsetWidth / 2;
-    scroller.scrollTo({ left: x, behavior: "smooth" });
+  /** 以兩端琴鍵的實際位置置中，黑鍵和白鍵的寬度不同。 */
+  reveal(first, last = first) {
+    const left = this.keys.get(first)?.getBoundingClientRect().left;
+    const right = this.keys.get(last)?.getBoundingClientRect().right;
+    if (left == null || right == null || this.el.scrollWidth <= this.el.clientWidth) return;
+    const view = this.el.getBoundingClientRect();
+    this.el.scrollLeft += (left + right - view.left - view.right) / 2;
   }
 }
