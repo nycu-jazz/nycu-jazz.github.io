@@ -25,8 +25,8 @@ export function spell(rootPc, label, midi) {
   const letter = LETTER_ORDER[(LETTER_ORDER.indexOf(rootLetter) + num - 1) % 7];
   let diff = mod12(midi - LETTERS[letter]);
   if (diff > 6) diff -= 12;
-  const acc = { "-1": "♭", 0: "", 1: "♯" }[diff];
-  return acc === undefined ? pcName(midi) : letter + acc; // 重升、重降改用一般寫法，對初學者比較好讀
+  // 例如 D♭m7 的三度要拼成 F♭，G♭m7♭5 的五度則是 D♭♭。
+  return letter + (diff < 0 ? "♭" : "♯").repeat(Math.abs(diff));
 }
 export const midiName = (midi) => `${pcName(midi)}${Math.floor(midi / 12) - 1}`;
 
@@ -80,6 +80,50 @@ export function scalePcs(rootPc, steps) {
   return steps.map((s) => mod12(rootPc + s));
 }
 
+/**
+ * 先比較和弦音。若都在，改說明課堂建議音階的特色音。
+ * 用相對級數拼出實際音名，不能直接把黑鍵都叫降記號。
+ */
+export function scaleMismatch(root, rule, scales, choice) {
+  if (choice === rule.answer || rule.also?.includes(choice)) return "";
+  const selected = scales[choice];
+  const preferred = scales[rule.answer];
+  const name = `${pcName(root)} ${selected.name.split("（")[0]}`;
+  const chord = chordSymbol(root, rule.quality);
+  const tone = (step, degree) => `${degree}（${spell(root, degree, root + step)}）`;
+  const degrees = QUALITIES[rule.quality].degrees;
+
+  // 以三、七度為先。若建議的音階本身也省略五度，不用五度判斷。
+  for (const n of [3, 7, 5]) {
+    const [step, degree] = degrees[n];
+    if (selected.steps.includes(step) || !preferred.steps.includes(step)) continue;
+    const wanted = tone(step, degree);
+    const other = { 3: [4, "♮3"], 4: [3, "♭3"], 6: [7, "♮5"], 9: [8, "♭6"], 10: [11, "♮7"], 11: [10, "♭7"] }[step];
+    if (other && selected.steps.includes(other[0])) {
+      const direction = other[0] > step ? "高" : "低";
+      return `${name} 的 ${tone(...other)}比 ${chord} 的 ${wanted}${direction}半音。`;
+    }
+    return `${name} 沒有 ${chord} 的 ${wanted}。`;
+  }
+
+  // 這些音階也能彈出和弦，說明在這個和聲情境下聲響的差異。
+  const colors = {
+    altered: [8, "♭13", "加強屬和弦解決前的張力"],
+    dorian: [9, "♮6", "讓小七和弦聽起來更明亮"],
+    "locrian-nat2": [2, "♮2", "讓旋律從根音上行全音，避開降二度的摩擦"],
+    "melodic-minor": [11, "♮7", "讓旋律上行半音回到根音"],
+    mixolydian: [5, "♮4", "保留藍調裡四度往三度下行的聲響"],
+  };
+  const color = rule.answer === "dorian" && selected.steps.includes(9)
+    ? [2, "♮2", "讓旋律從根音經過大二度走到小三度"]
+    : colors[rule.answer];
+  const [step, degree, effect] = color && preferred.steps.includes(color[0]) && !selected.steps.includes(color[0])
+    ? color : [preferred.steps.find((s) => !selected.steps.includes(s))];
+  if (step === undefined) return `${name} 也有和弦音，這裡先練 ${preferred.name}。`;
+  const note = tone(step, degree ?? intervalLabel(root, root + step, rule.quality));
+  return `${name} 也有和弦音，但少了 ${preferred.name.split("（")[0]} 的 ${note}。${effect ? "這個音能" + effect + "。" : ""}`;
+}
+
 /** 某個 pitch class 在和弦上的級數標籤（找不到就回傳空字串） */
 export function degreeLabel(rootPc, quality, pc) {
   const d = QUALITIES[quality].degrees;
@@ -93,6 +137,7 @@ export function intervalLabel(rootPc, pc, quality) {
   const i = mod12(pc - rootPc);
   const dominant = quality === "7" || quality === "7alt";
   if (dominant && i === 3) return "♯9";   // 屬七和弦上的小三度是 ♯9
+  if (quality === "m6" && i === 9) return "6";
   if (quality === "m7b5" && i === 6) return "♭5";
   return INTERVAL_LABELS[i];
 }

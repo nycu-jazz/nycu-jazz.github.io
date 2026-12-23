@@ -135,6 +135,7 @@ export class Keyboard {
     const byMidi = new Map(notes.map((n) => [n.midi, n]));
     for (const [m, key] of this.keys) {
       const n = byMidi.get(m);
+      delete key.dataset.grade;
       key.classList.toggle("is-voice", !!n);
       key.classList.toggle("hand-L", n?.hand === "L");
       key.classList.toggle("hand-R", n?.hand === "R");
@@ -158,6 +159,38 @@ export class Keyboard {
       key.classList.toggle("is-sel", set.has(m));
       if (midis) key.setAttribute("aria-pressed", set.has(m));
       else key.removeAttribute("aria-pressed");
+    }
+  }
+
+  /** 批改時只標一個可補上的位置，避免讓人以為每個八度都要彈。 */
+  markAnswer(correct, extra, missing) {
+    this.markNotes([]);
+    const grade = (midi, kind, label, symbol) => {
+      const key = this.keys.get(midi);
+      if (!key) return; // 外接 MIDI 鍵盤可能超出畫面音域
+      key.dataset.grade = kind;
+      key.querySelector(".kb-label").textContent = symbol;
+      key.setAttribute("aria-label", `${midiName(midi)} ${label}`);
+    };
+    for (const m of correct) grade(m, "correct", "正確", "✓");
+    for (const m of extra) grade(m, "extra", "多選", "×");
+
+    const bounds = this.el.getBoundingClientRect();
+    const center = (bounds.left + bounds.right) / 2;
+    for (const note of missing) {
+      let nearest = note.midi;
+      let distance = Infinity;
+      for (const [m, key] of this.keys) {
+        if (mod12(m) !== mod12(note.midi)) continue;
+        const rect = key.getBoundingClientRect();
+        const visible = rect.left >= bounds.left && rect.right <= bounds.right;
+        const offset = visible ? Math.abs(m - note.midi) : Math.abs((rect.left + rect.right) / 2 - center);
+        if (offset < distance) {
+          nearest = m;
+          distance = offset;
+        }
+      }
+      grade(nearest, "missing", "少選 " + note.label, note.label);
     }
   }
 

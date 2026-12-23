@@ -29,7 +29,8 @@ bindInputPanel($("[data-input]"), input);
 const typeSel = $("[data-v-type]");
 const rootSel = $("[data-v-root]");
 const qualSel = $("[data-v-quality]");
-typeSel.replaceChildren(...Object.entries(VOICINGS).map(([id, v]) => new Option(v.name, id)));
+const typeNames = { "2-note": "兩個音", "3-note": "三個音", "4-note": "四個音（省略根音）", "2-hand-4-note": "雙手四個音" };
+typeSel.replaceChildren(...Object.entries(VOICINGS).map(([id, v]) => new Option(typeNames[id] ?? v.name, id)));
 rootSel.replaceChildren(...ROOT_CHOICES.map((r) => new Option(pcName(pcOf(r)), r)));
 qualSel.replaceChildren(...QUALITY_ORDER.map((q) => new Option(QUALITIES[q].symbol, q)));
 let variantIndex = 0;
@@ -84,12 +85,28 @@ function describe(notes, rootPc) {
   return R ? `左手：${L}　右手：${R}` : `左手：${L}`;
 }
 
-function displayChord(notes, rootPc, quality, index) {
+function legend(...items) {
+  for (const kind of ["left", "right", "correct", "extra", "missing", "selected"]) {
+    $(`[data-v-${kind}]`).hidden = !items.includes(kind);
+  }
+}
+
+function markHands(notes) {
   keyboard.markNotes(notes);
+  const other = $("[data-keyboard] .is-sel:not(.is-voice)");
+  legend("left", notes.some((n) => n.hand === "R") && "right", other && "selected");
   keyboard.reveal(notes[0].midi, notes.at(-1).midi);
+}
+
+function displayChord(notes, rootPc, quality, index) {
+  markHands(notes);
   syncVariants(index);
   $("[data-v-title]").textContent = chordSymbol(rootPc, quality);
   $("[data-v-notes]").textContent = describe(notes, rootPc);
+}
+
+function isMajor(quality) {
+  return quality === "maj7" || quality === "7";
 }
 
 function showLearn(play) {
@@ -98,6 +115,7 @@ function showLearn(play) {
   const notes = placeVoicing(rootPc, quality, v, voicing.center, voicing.centerR ?? null);
   displayChord(notes, rootPc, quality, variantIndex);
   $("[data-v-desc]").textContent = voicing.desc;
+  $("[data-v-251]").textContent = isMajor(quality) ? "聽 ii–V–I" : "聽 ii–V–i";
   if (play) playExample(notes.map((n) => n.midi), { dur: 1.6, roll: 0.015 });
 }
 
@@ -114,7 +132,6 @@ function stopExample() {
   qualSel.value = sequence.quality;
   sequence = null;
   $("[data-v-progression]").textContent = "";
-  $("[data-v-251]").textContent = "聽 ii–V–I";
   syncVariants(variantIndex);
 }
 
@@ -148,7 +165,7 @@ $("[data-v-251]").addEventListener("click", () => {
   stopExample();
   unlock();
   const { voicing, rootPc, quality } = current();
-  const major = quality === "maj7" || quality === "7";
+  const major = isMajor(quality);
   const chords = major
     ? [{ rootPc: mod12(rootPc + 2), quality: "m7" }, { rootPc: mod12(rootPc + 7), quality: "7" }, { rootPc, quality: "maj7" }]
     : [{ rootPc: mod12(rootPc + 2), quality: "m7b5" }, { rootPc: mod12(rootPc + 7), quality: "7alt" }, { rootPc, quality: "m6" }];
@@ -193,7 +210,7 @@ function newTask() {
   task.quality = pick(["maj7", "m7", "7", "m7b5"]);
   task.selected.clear();
   updateSelection();
-  keyboard.reveal(input.base, input.base + 9);
+  keyboard.reveal(input.base, input.base + 10);
   $("[data-p-prompt]").textContent = chordSymbol(task.rootPc, task.quality);
   updateTaskScore();
 }
@@ -208,6 +225,7 @@ function updateSelection() {
   const notes = [...task.selected].sort((a, b) => a - b);
   keyboard.markNotes([]);
   keyboard.setSelected(notes);
+  legend(notes.length && "selected");
   $("[data-p-selected]").textContent = notes.length ? "已選 " + notes.map(midiName).join(" · ") : "尚未選音";
   $("[data-p-feedback]").textContent = "";
 }
@@ -221,21 +239,36 @@ function check() {
   }
   const voicing = VOICINGS[task.type];
   const r = checkVoicing(task.rootPc, task.quality, voicing, notes);
+  // 和計分一樣，以音高類別比對；同一個音多彈一個八度也算多選。
+  const missing = placeVoicing(task.rootPc, task.quality, r.variant, voicing.center, voicing.centerR ?? null);
+  const correct = [];
+  const extra = [];
+  for (const midi of notes) {
+    const index = missing.findIndex((n) => mod12(n.midi) === mod12(midi));
+    if (index === -1) extra.push(midi);
+    else {
+      missing.splice(index, 1);
+      correct.push(midi);
+    }
+  }
+  keyboard.markAnswer(correct, extra, missing);
+  legend(correct.length && "correct", extra.length && "extra", missing.length && "missing");
   task.total++;
   let msg;
   if (r.ok) {
     task.right++;
     $("[data-p-feedback]").classList.remove("error");
-    msg = `正確，這是「${r.variant.label}」的排法。`;
+    // 兩音配置的兩種排法有相同的音高類別，依實際低音辨識。
+    const ordered = voicing.variants.find((v) => [...v.L, ...v.R].every((deg, i) =>
+      mod12(notes[i] - task.rootPc) === mod12(QUALITIES[task.quality].degrees[deg][0])));
+    msg = ordered ? `正確，這是「${ordered.label}」的排法。` : `正確，音和「${r.variant.label}」相同，順序不同。`;
     playExample(notes, { dur: 1.4, roll: 0.015 });
   } else {
     const parts = [];
-    if (r.missing.length) parts.push(`少了 ${r.missing.join("、")}`);
-    if (r.extra.length) parts.push(`多了 ${r.extra.map(pcName).join("、")}`);
+    if (missing.length) parts.push(`少了 ${missing.map((n) => spell(task.rootPc, n.label, n.midi) + " (" + n.label + ")").join("、")}`);
+    if (extra.length) parts.push(`多了 ${extra.map(midiName).join("、")}`);
     if (r.bassWrong) parts.push("最低音要是根音");
-    if (!parts.length) parts.push(`這個 voicing 要剛好 ${[...r.variant.L, ...r.variant.R].length} 個音`);
-    const matched = notes.some((m) => !r.extra.includes(mod12(m)));
-    msg = `${matched ? "部分答對" : "答錯了"}，${parts.join("，")}。`;
+    msg = `${correct.length ? "部分答對" : "答錯了"}，${parts.join("，")}。`;
   }
   $("[data-p-feedback]").textContent = msg;
   updateTaskScore();
@@ -244,8 +277,7 @@ function check() {
 function showAnswer() {
   const voicing = VOICINGS[task.type];
   const notes = placeVoicing(task.rootPc, task.quality, voicing.variants[0], voicing.center, voicing.centerR ?? null);
-  keyboard.markNotes(notes);
-  keyboard.reveal(notes[0].midi, notes.at(-1).midi);
+  markHands(notes);
   $("[data-p-feedback]").classList.remove("error");
   $("[data-p-feedback]").textContent = "參考答案　" + describe(notes, task.rootPc);
   playExample(notes.map((n) => n.midi), { dur: 1.6, roll: 0.015 });

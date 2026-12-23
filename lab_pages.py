@@ -46,13 +46,45 @@ def practice(card, lab, root=""):
     </a>"""
 
 
+# 施工頁與入口共用同一個推薦練習。
+PLANNED = {
+    "bass": ("rhythm", [
+        "In one：每小節第一拍彈根音。",
+        "In two：第一、三拍交替彈根音和五度音。",
+        "In four：每拍走一個音，接到下一個和弦的根音。",
+    ]),
+    "major-ii-v-i": ("voicing", [
+        "用兩個音彈 Dm7、G7、Cmaj7，聽三度和七度怎麼銜接。",
+        "加上九度或十三度，比較三個音的配置。",
+    ]),
+    "minor-ii-v-i": ("voicing", [
+        "用兩個音彈 Dm7♭5、G7alt、Cm6，讓每個聲部就近移動。",
+        "練習三個音的配置，聽屬七和弦的變化音怎麼解決。",
+    ]),
+    "major-improv": ("scales", [
+        "在大調 ii–V–I 裡，把短句落在和弦的三度或七度音。",
+        "保留短句的節奏，換音接到下一個和弦。",
+    ]),
+    "minor-improv": ("scales", [
+        "用 Locrian ♮2 配半減七和弦。",
+        "在 V7alt 上用 Altered 音階，讓 ♭9 下行半音，落在小調主和弦的五度音。",
+    ]),
+}
+
+
 def home(lab, ext):
     course = ext("https://timetable.nycu.edu.tw/?r=main/crsoutline&Acy=115&Sem=1&CrsNo=514025&lang=zh-tw", "課程大綱")
     ready = "".join(practice(c, lab) for c in lab["cards"] if not c.get("wip"))
-    planned = "".join(
-        f'<li><a href="{e(c["slug"])}/">{e(c["title"])}<span>施工中 <span aria-hidden="true">→</span></span></a></li>'
-        for c in lab["cards"] if c.get("wip")
-    )
+    names = {c["slug"]: c["title"].split("（")[0] for c in lab["cards"]}
+    planned = []
+    for c in lab["cards"]:
+        if not c.get("wip"):
+            continue
+        target, _ = PLANNED[c["slug"]]
+        planned.append(
+            f'<li><a href="{e(c["slug"])}/">{e(c["title"])}</a>'
+            f'<a href="{target}/">現在可以先練<span>{e(names[target])}</span></a></li>'
+        )
     return f"""<div class="wrap lab-stage lab-home">
   <header class="lab-intro">
     <h1>Jazz <span>Lab</span></h1>
@@ -60,19 +92,20 @@ def home(lab, ext):
       <a href="https://www.mitchlinmusic.com/">授課老師</a> · {course}</p>
   </header>
   <nav class="practices" aria-label="可用的練習">{ready}</nav>
-  <section class="planned"><h2>製作中的練習</h2><ul>{planned}</ul></section>
+  <section class="planned"><h2>之後會做</h2><ul>{"".join(planned)}</ul></section>
 </div>"""
 
 
 def wip(card, lab):
-    slug = card["slug"]
-    target = "rhythm" if slug == "bass" else "scales" if slug.endswith("improv") else "voicing"
+    target, topics = PLANNED[card["slug"]]
+    items = "".join(f"<li>{e(text)}</li>" for text in topics)
     related = next(c for c in lab["cards"] if c["slug"] == target)
     return f"""<div class="wrap lab-stage lab-wip">
   <a class="lab-back" href="../">← Jazz Lab</a>
   <p class="practice-state">施工中</p>
   <h1>{e(card["title"])}</h1>
   <p>{e(card["desc"])}</p>
+  <ul class="practice-topics">{items}</ul>
   <h2>可以先練</h2>
   {practice(related, lab, "../")}
 </div>"""
@@ -139,7 +172,7 @@ def rhythm():
         <button class="btn primary" type="button" data-r-start>開始</button>
         <button class="btn" type="button" data-r-demo>聽示範</button>
       </div>
-      <p class="drum-banner" data-r-banner>預備四拍，音符碰到金線時敲擊。</p>
+      <p class="drum-banner" data-r-banner>預備四拍，音符碰到金線時<span class="key-help">按鍵或點鼓墊</span><span class="tap-help">點鼓墊</span>。</p>
     </div>
     <p class="notice" data-r-error role="alert"></p>
     <div class="drum-view" data-r-view>
@@ -200,7 +233,7 @@ def piano(legend, jam=False):
     {tip}
   </div>
   <div class="lab-input piano-input" data-input>
-    <details>
+    <details class="key-help">
       <summary>電腦鍵盤 <span>A = <span data-octave></span></span></summary>
       <p>用 A 到 ' 彈白鍵，W E T Y U O P 彈黑鍵。按 Z 降低八度，X 升高八度。也可以用方向鍵選音，按 Enter 彈奏。</p>
     </details>
@@ -251,11 +284,13 @@ def scales():
 
 
 def voicing():
-    legend = '<span><i></i>左手</span><span><i class="right"></i>右手</span>'
+    legend = """<span data-v-left><i></i>左手</span><span data-v-right><i class="right"></i>右手</span>
+      <span data-v-selected hidden>● 已選</span><span data-v-correct hidden>✓ 正確</span>
+      <span data-v-extra hidden>× 多選</span><span data-v-missing hidden><i class="missing"></i>少選</span>"""
     return f"""<div class="wrap lab-stage voicing">
-  {header("Voicing", (("learn", "學習"), ("practice", "練習")))}
+  {header("和弦配置（voicing）", (("learn", "學習"), ("practice", "練習")))}
   <div class="lab-controls voice-controls">
-    <label>和弦配置<select data-v-type></select></label>
+    <label>配置方式<select data-v-type></select></label>
     <label>根音<select data-v-root></select></label>
     <label>和弦<select data-v-quality></select></label>
   </div>
@@ -283,7 +318,7 @@ def voicing():
         <p class="lab-score" data-p-score></p>
       </div>
       <div>
-        <p class="lab-note">點琴鍵選音，再按一次取消。用 MIDI 鍵盤彈和弦，放開就會自動檢查。</p>
+        <p class="lab-note">點琴鍵選音，再點一次取消。用 MIDI 鍵盤彈和弦，放開就會自動檢查。</p>
         <p data-p-selected></p>
         <div class="lab-actions">
           <button class="btn primary" type="button" data-p-check>檢查</button>

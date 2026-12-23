@@ -4,6 +4,14 @@
 import { midiName } from "./theory.js";
 import { unlock } from "./audio.js";
 
+// 觸控裝置也能接實體鍵盤，第一次按鍵後顯示按鍵提示。
+export function bindKeyHints() {
+  if (!matchMedia("(hover: none), (pointer: coarse)").matches || matchMedia("(any-pointer: fine)").matches) return;
+  const stage = document.querySelector(".lab-stage");
+  stage.classList.add("touch-only");
+  window.addEventListener("keydown", () => stage.classList.remove("touch-only"), { once: true });
+}
+
 // 用 e.code（實體按鍵位置），不受注音、英文輸入法影響
 const QWERTY = {
   KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7,
@@ -102,10 +110,10 @@ export class NoteInput {
   status() {
     const midiText = {
       undefined: "",
-      ok: `已連接：${(this.midiNames || []).join("、")}`,
-      none: "沒有偵測到 MIDI 鍵盤，插上後會自動連接",
-      unsupported: "這個瀏覽器不支援 MIDI，請改用 Chrome 或 Edge",
-      denied: "沒有取得 MIDI 權限，請在網址列的網站設定裡允許",
+      ok: `已連接：${(this.midiNames || []).join("、")}。`,
+      none: "沒有偵測到 MIDI 鍵盤，插上後會自動連接。",
+      unsupported: "這個瀏覽器不支援 MIDI，請改用 Chrome 或 Edge。",
+      denied: "沒有取得 MIDI 權限，請在網址列的網站設定裡允許。",
     }[this.midiState];
     this.onStatus?.({ octave: midiName(this.base), midi: midiText, midiState: this.midiState });
   }
@@ -113,6 +121,7 @@ export class NoteInput {
 
 /** 頁面上共用的輸入說明列：顯示目前八度、MIDI 狀態，並綁定「連接 MIDI」按鈕 */
 export function bindInputPanel(panel, input) {
+  bindKeyHints();
   const octave = panel.querySelector("[data-octave]");
   const midi = panel.querySelector("[data-midi-status]");
   const btn = panel.querySelector("[data-midi-connect]");

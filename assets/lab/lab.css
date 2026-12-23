@@ -10,6 +10,9 @@
   --out: #c46a5a;        /* 音階外 */
 }
 
+/* 放大文字時保留所有導覽連結，不讓它們把練習頁撐寬。 */
+.site-header .nav { flex-wrap: wrap; }
+
 .lab-stage {
   --warn: #ff9d89;
   --wash: #221e15;
@@ -137,7 +140,7 @@
 }
 
 /* 入口與施工頁 */
-.lab-intro, .practice, .planned, .planned a { display: flex; align-items: center; gap: 1.25rem; }
+.lab-intro, .practice, .planned, .planned li { display: flex; align-items: center; gap: 1.25rem; }
 .lab-intro { justify-content: space-between; padding-block: clamp(2rem, 5vw, 4.5rem); flex-wrap: wrap; }
 .lab-intro h1 { font-size: clamp(4rem, 8vw, 7rem); font-weight: 200; line-height: 1; letter-spacing: -.05em; }
 .lab-intro h1 span, .practice-arrow, .lab-diagram { color: var(--brass); }
@@ -179,9 +182,15 @@
 .planned { padding-top: 1.5rem; align-items: baseline; }
 .planned h2 { flex: 1; }
 .planned ul { flex: 3; }
-.planned a { justify-content: space-between; padding-block: .9rem; border-bottom: 1px solid var(--line); text-decoration: none; }
-.planned a > span { font-size: .875rem; color: var(--dim); }
-.planned a span span { margin-left: .75rem; }
+.planned li { justify-content: space-between; flex-wrap: wrap; gap: 0 .75rem; border-bottom: 1px solid var(--line); padding-block: .3rem; }
+.planned a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--dim); }
+.planned a:last-child { gap: .45rem; font-size: .875rem; color: var(--muted); }
+.planned a span { color: var(--brass); }
+.planned a:hover { text-decoration: underline; color: var(--text); }
+.practice-topics { list-style: disc; padding-left: 1.2em; margin-top: 1rem; color: var(--dim); }
+.practice-topics li { padding-block: .3rem; }
+.practice-topics li::marker { color: var(--brass); }
+.practice.voicing strong { font-size: clamp(1.35rem, 2.2vw, 1.85rem); }
 .lab-wip { max-width: 58rem; padding-top: 2rem; }
 .lab-wip .lab-back { margin-bottom: clamp(2rem, 7vw, 5rem); }
 .lab-wip > .practice-state { color: var(--brass); }
@@ -206,13 +215,20 @@
 .voice-controls label:not(:first-child) { flex: 0 1 8rem; }
 .voice-controls { padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
 [data-v-progression]:not(:empty) { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); text-align: center; }
-[data-v-progression] span, .jam-chart li { border: 1px solid var(--line-strong); padding: .6rem; }
+[data-v-progression] span, .jam-chart button { border: 1px solid var(--line-strong); padding: .6rem; }
 [data-v-progression] .current, .jam-chart .is-now { background: var(--wash); color: var(--brass); border-color: var(--brass); box-shadow: inset 0 -3px var(--brass); }
-[data-p-selected] { color: var(--brass); }
+[data-p-selected] { color: var(--text); }
+[data-q-feedback] span { display: block; margin-top: .25rem; color: var(--text); }
+[data-v-extra] { color: var(--warn); }
+[data-v-correct] { color: #99dfbd; }
+.kb-legend i.missing { border: 1px dashed currentColor; background: none; border-radius: 0; }
 .jam-controls label:first-child { flex: 1 1 14rem; }
 .jam-controls label:nth-child(2) { flex: 1 1 10rem; }
 .jam-chart { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); margin-block: 1.25rem; }
-.jam-chart li { display: grid; padding: .65rem 1rem; line-height: 1.4; }
+.jam-chart li { display: grid; }
+.jam-chart button { display: grid; align-content: start; padding: .65rem 1rem; line-height: 1.4; background: var(--surface); color: var(--text); text-align: left; }
+.jam-chart button:disabled { cursor: default; }
+.jam-chart button:focus-visible { z-index: 1; }
 .jam-chart b { font: 500 1.4rem var(--display); }
 .jam-chart small { color: var(--dim); font-size: .875rem; }
 .jam-now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; gap: 1rem; min-height: 7rem; }
@@ -227,6 +243,7 @@
 .kb-nav { display: flex; align-items: center; gap: .8rem; margin-top: .5rem; }
 .kb-nav .btn { min-width: 44px; padding-inline: .35rem; }
 .kb-legend { gap: .5rem 1.25rem; color: var(--dim); margin-top: .75rem; font-size: .875rem; }
+.kb-legend:not(:has(> span:not([hidden]))) { display: none; }
 .kb-legend i { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; background: var(--brass); margin-right: .4rem; }
 .kb-legend i.scale { background: none; border: 2px solid var(--brass); }
 .kb-legend i.right { background: var(--steel); }
@@ -289,7 +306,7 @@
 
 .kb-key.is-voice.hand-L { background: var(--brass); color: #000; }
 .kb-key.is-voice.hand-R { background: var(--steel); color: #000; }
-.kb-key.is-sel { background: var(--brass); color: #000; box-shadow: inset 0 -0.45rem var(--brass-deep); }
+
 .kb-white.is-down { background: #d4c49a; }
 .kb-black.is-down { background: #5a4c2a; }
 
@@ -306,10 +323,27 @@
 .kb-black.is-scale .kb-dot { border-color: var(--brass); }
 .kb-black.is-down { color: var(--text); }
 .kb-black.is-down .kb-c { color: var(--text); }
-.kb-key.is-sel::before { content: "✓"; color: #000; }
-.kb-key.is-sel:not(.is-voice) .kb-label, .kb-key.is-sel .kb-dot { display: none; }
-.kb-key.is-sel:has(.kb-c)::before { margin-bottom: .8rem; }
-.kb-key.is-sel.is-down::before { color: inherit; }
+/* 選音和批改使用不同記號，保留雙手示範的填色。 */
+.kb-key.is-sel:not(.is-voice):not([data-grade]) .kb-dot {
+  visibility: visible;
+  width: .85rem;
+  height: .85rem;
+  background: currentColor;
+}
+.kb-key[data-grade] .kb-dot, .kb-key.is-voice .kb-dot { display: none; }
+.kb-key:is([data-grade], .is-voice):has(.kb-c) .kb-label { margin-bottom: 1rem; }
+.kb-key[data-grade] .kb-label {
+  display: grid;
+  place-items: center;
+  min-height: 1.65rem;
+  min-width: 1.65rem;
+  font-size: 1.15rem;
+  border-radius: 50%;
+  font-weight: 600;
+}
+.kb-key[data-grade=correct] .kb-label { background: #196344; color: white; }
+.kb-key[data-grade=extra] .kb-label { background: #a63125; color: white; }
+.kb-key[data-grade=missing] .kb-label { border: 2px dashed currentColor; border-radius: 2px; font-size: .875rem; }
 @media (pointer: coarse), (max-width: 44rem) {
   .kb { --black-min: 44px; min-width: calc(var(--whites) * max(51px, 3rem)); }
 }
@@ -420,7 +454,7 @@
 .drum-score .note.is-miss .x-head, .drum-score .note.is-miss .ring { stroke: var(--out); }
 
 .drum-score .gutter { fill: var(--surface); }
-.drum-score .lane-name { fill: var(--muted); font-size: 13px; }
+.drum-score .lane-name, .drum-score .lane-hand { fill: var(--muted); font-size: 13px; }
 .drum-score .lane-key { fill: var(--muted); font-size: 13px; font-weight: 600; text-anchor: end; }
 .drum-score .lane-key.is-player { fill: var(--text); opacity: 1; }
 .drum-score .hit-line { stroke: var(--brass); stroke-width: 2; }
@@ -466,6 +500,12 @@
   .practice-arrow { font-size: 1.35rem; }
   .practice strong { font-size: 1.5rem; }
   .planned { display: block; }
+  .practice.voicing strong { font-size: 1.3rem; }
+  .voicing .lab-heading h1 { font-size: 1.35rem; }
+  .lab-wip .lab-back { margin-bottom: 2rem; }
+  .lab-wip h2 { margin-top: 2rem; }
+  .drum-result .lab-actions .btn:last-child { background: none; border-color: transparent; text-decoration: underline; }
+  .drum-result .lab-actions .btn { flex-grow: 1; }
   .planned h2 { margin-bottom: .75rem; }
   .lab-heading { gap: .25rem; padding-block: .7rem; margin-bottom: 1rem; }
   .lab-heading .lab-tabs { width: 100%; }
@@ -489,9 +529,9 @@
   [data-panel=practice] .lab-actions { width: 100%; }
   [data-panel=practice] .btn { flex: auto; padding-inline: .35rem; }
   [data-v-progression]:not(:empty) { margin-top: .75rem; font-size: .875rem; }
-  .jam-controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .jam-controls { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
   .jam-chart { margin-block: .85rem; }
-  .jam-chart li { padding: .45rem .2rem; text-align: center; }
+  .jam-chart button { padding: .45rem .2rem; text-align: center; }
   .jam-chart b { font-size: 1.1rem; }
   .jam-chart small { font-size: .875rem; }
   .jam-now { align-items: start; gap: .5rem; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); min-height: 5.75rem; }
@@ -513,22 +553,27 @@
   [data-r-live] { gap: .15rem; flex: 1; flex-direction: column; align-items: start; }
   .pads { gap: .4rem; margin-block: .55rem 1rem; }
   .pad b { font-size: .9375rem; }
-  .lab-stage .drum-result:focus-visible { outline-offset: -2px; outline-width: 2px; }
-.lab-stage .drum-result { padding: 1rem .5rem; }
+  .lab-stage .drum-result { padding: 1rem .5rem; }
   .drum-result table { font-size: .875rem; }
   .rhythm-info { gap: 1.5rem; margin-top: 1.25rem; }
 }
 @media (max-width: 32rem) {
-  .step-bar { grid-template-columns: repeat(8,minmax(0,1fr)); }
+  .step-bar { grid-template-columns: repeat(8,minmax(0,1fr)); margin-inline: -2px; }
   .step-bar span { grid-column: 1/-1; margin-block: .4rem .15rem; }
   .jam-chart small { letter-spacing: -.035em; }
 }
 @media (max-width: 383px) {
   .practices .rhythm strong { font-size: 1.65rem; }
+  .voicing .lab-heading > div { gap: .5rem; }
+  .voicing .lab-heading .lab-back::after { margin-left: .5rem; }
+  .voicing .lab-heading h1 { font-size: 1.2rem; }
+  .kb { min-width: calc(var(--whites) * max(45px, 2.8rem)); }
   .step-bar { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .voice-controls label:first-child { flex: 1 1 100%; }
   .voice-controls label:not(:first-child) { flex: 1; }
   .jam-chart { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .jam-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .jam-controls label:first-child, .jam-controls [data-jam-start] { grid-column: 1/-1; }
   .lab-stage .btn { padding-inline: .55rem; }
   .pad { padding-block: .55rem; }
   .running .drum-status { padding-block: .35rem; }
@@ -551,6 +596,13 @@
   .pad { grid-template-columns: auto 1fr; align-items: center; }
   .pad svg { grid-row: span 2; }
 }
+.tap-help { display: none; }
+.touch-only :is(.key-help, .pad kbd, .lane-key, .lane-name) { display: none; }
+.touch-only .tap-help { display: inline; }
+.touch-only .rhythm-info .lab-input { display: flex; flex-direction: column; }
+.touch-only .keymap { order: 1; margin-top: 1rem; border-top: 1px solid var(--line); }
+.touch-only .keymap summary { color: var(--dim); }
+.touch-only .piano-input button { width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .lab-stage *, .lab-stage *::before, .lab-stage *::after { animation: none !important; transition: none !important; }
   .kb-key:is(.hit-good,.hit-tense,.hit-out) { box-shadow: inset 0 -.5rem var(--hit); }

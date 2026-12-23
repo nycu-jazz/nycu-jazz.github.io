@@ -2,7 +2,7 @@
 
 import {
   pcOf, mod12, chordSymbol, chordPcs, scalePcs, intervalLabel, degreeLabel,
-  QUALITIES, shuffle, pick, pcName,
+  QUALITIES, shuffle, pick, pcName, scaleMismatch,
 } from "./theory.js";
 import { unlock, playNote, playChord, Player, Band, now } from "./audio.js";
 import { Keyboard } from "./keyboard.js";
@@ -70,12 +70,11 @@ function playScaleOver(rootPc, quality, steps) {
 function setMode(next) {
   mode = next;
   if (next === "quiz") {
-    stopJam();
+    band.stop();
     showQuestion();
   } else {
     stopExample();
-    keyboard.clearMarks();
-    renderChart();
+    stopJam();
   }
 }
 
@@ -160,7 +159,11 @@ function answer(id, button) {
 
   const verdict = exact ? "答對了。" : okay ? "這個也可以。" : "答錯了。";
   $("[data-q-feedback]").classList.toggle("error", !okay);
-  $("[data-q-feedback]").textContent = `${verdict}${rule.tip}`;
+  const feedback = $("[data-q-feedback]");
+  feedback.textContent = verdict + scaleMismatch(rootPc, rule, DATA.scales, id);
+  const tip = document.createElement("span");
+  tip.textContent = rule.tip;
+  feedback.append(tip);
   $("[data-q-next]").hidden = false;
   $("[data-q-listen]").textContent = "再聽音階";
 
@@ -203,7 +206,7 @@ $("[data-q-listen]").addEventListener("click", () => {
 
 /* ---------- Jam 模式 ---------- */
 
-const jam = { bars: [], current: null, stats: { notes: 0, inScale: 0, onBeat: 0 } };
+const jam = { bars: [], current: null, counting: false, stats: { notes: 0, inScale: 0, onBeat: 0 } };
 const progSelect = $("[data-jam-prog]");
 const tempo = $("[data-jam-tempo]");
 const hints = $("[data-jam-hints]");
@@ -220,19 +223,21 @@ function loadProgression() {
 
 function renderChart() {
   loadProgression();
-  const first = jam.bars[0];
-  $("[data-jam-chord]").textContent = chordSymbol(first.rootPc, first.quality);
-  $("[data-jam-scale]").textContent = "預備四拍，從第一小節開始。";
-  $("[data-jam-tip]").textContent = "跟著伴奏彈，試著在拍點落到和弦音。";
   $("[data-jam-chart]").replaceChildren(
     ...jam.bars.map((b, i) => {
       const li = document.createElement("li");
-      li.dataset.bar = i;
       const scale = DATA.scales[b.scale].name.split("（")[0];
-      li.innerHTML = `<b>${chordSymbol(b.rootPc, b.quality)}</b><small>${scale}</small>`;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.innerHTML = `<b>${chordSymbol(b.rootPc, b.quality)}</b><small>${scale}</small>`;
+      button.setAttribute("aria-label", `第 ${i + 1} 小節，${chordSymbol(b.rootPc, b.quality)}，${scale}`);
+      button.addEventListener("click", () => showChord(b));
+      li.append(button);
       return li;
     }),
   );
+  showChord(jam.bars[0]);
+  $("[data-jam-stats]").textContent = "點和弦預覽音階。開始伴奏後，數四拍再進來。";
 }
 
 progSelect.addEventListener("change", () => {
@@ -246,15 +251,21 @@ tempo.addEventListener("input", () => {
   band.setTempo(Number(tempo.value));
 });
 
-hints.addEventListener("change", () => jam.current && showChord(jam.current));
+hints.addEventListener("change", () => markJamChord(jam.current));
 
-startBtn.addEventListener("click", () => (band.playing ? stopJam() : startJam()));
+startBtn.addEventListener("click", () => {
+  if (band.playing) {
+    const stats = $("[data-jam-stats]").textContent;
+    stopJam();
+    if (stats) $("[data-jam-stats]").textContent = "上一輪 · " + stats;
+  } else startJam();
+});
 
 function startJam() {
-  loadProgression();
+  jam.counting = true;
+  showChord(jam.bars[0]);
   jam.stats = { notes: 0, inScale: 0, onBeat: 0 };
   updateStats();
-  $("[data-jam-tip]").textContent = "";
   $("[data-jam-scale]").textContent = "預備";
   band.start({ bars: jam.bars, bpm: Number(tempo.value), onBeat });
   startBtn.textContent = "停止";
@@ -263,22 +274,20 @@ function startJam() {
 
 function stopJam() {
   band.stop();
-  jam.current = null;
+  jam.counting = false;
   startBtn.textContent = "開始伴奏";
   startBtn.classList.add("primary");
   keyboard.clearMarks();
   renderChart();
 }
 
-function onBeat({ countIn, beat, bar, chord }) {
+function onBeat({ countIn, beat, chord }) {
   if (countIn) {
     $("[data-jam-scale]").textContent = `預備　${beat + 1} / 4`;
     return;
   }
   if (beat !== 0) return;
-  for (const li of document.querySelectorAll("[data-jam-chart] li")) {
-    li.classList.toggle("is-now", Number(li.dataset.bar) === bar);
-  }
+  jam.counting = false;
   showChord(chord);
 }
 
@@ -287,16 +296,28 @@ function showChord(chord) {
   const scale = DATA.scales[chord.scale];
   $("[data-jam-chord]").textContent = chordSymbol(chord.rootPc, chord.quality);
   const bar = jam.bars.indexOf(chord) + 1;
+  document.querySelectorAll("[data-jam-chart] button").forEach((btn, i) => {
+    const current = i === bar - 1;
+    btn.classList.toggle("is-now", current);
+    btn.setAttribute("aria-current", String(current));
+    btn.disabled = band.playing || jam.counting;
+  });
   $("[data-jam-scale]").textContent = `${pcName(chord.rootPc)} ${scale.name.split("（")[0]} · ${bar} / ${jam.bars.length}`;
-  const rule = DATA.rules.find((r) => r.quality === chord.quality && r.answer === chord.scale);
+  // 同為 m7 和 Dorian，調式曲和 ii–V–I 的提示不同。
+  const matches = DATA.rules.filter((r) => r.quality === chord.quality && r.answer === chord.scale);
+  const rule = matches.find((r) => Boolean(r.target) === (progSelect.value !== "so-what")) ?? matches[0];
   $("[data-jam-tip]").textContent = rule ? rule.tip : "";
+  markJamChord(chord);
+}
+
+function markJamChord(chord) {
   if (hints.checked) showScale(chord.rootPc, chord.quality, chord.scale);
   else keyboard.mark({ root: chord.rootPc });
 }
 
 function judge(midi) {
   const c = jam.current;
-  if (!c) return;
+  if (!c || !band.playing || jam.counting) return;
   const pc = mod12(midi);
   const inChord = chordPcs(c.rootPc, c.quality).includes(pc);
   const inScale = scalePcs(c.rootPc, DATA.scales[c.scale].steps).includes(pc);

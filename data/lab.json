@@ -1,13 +1,13 @@
 {
   "cards": [
     {"slug": "rhythm", "title": "Bossa Nova 節奏", "desc": "跟著鼓譜打兩小節的節奏。先練一個聲部，再試著手腳一起打。"},
-    {"slug": "bass", "title": "貝斯走法", "desc": "從每小節彈一個音、兩個音，練到每拍換音的 Walking Bass。", "wip": true},
-    {"slug": "major-ii-v-i", "title": "大調 ii–V–I", "desc": "用兩個音或三個音彈大調 ii–V–I，練習讓聲部平順銜接。", "wip": true},
+    {"slug": "bass", "title": "貝斯走法", "desc": "跟著鼓點換音，一步步練到 Walking Bass。", "wip": true},
+    {"slug": "major-ii-v-i", "title": "大調 ii–V–I", "desc": "在 C 大調裡，試著用最小的動作換和弦。", "wip": true},
     {"slug": "major-improv", "title": "大調旋律即興", "desc": "在大調和弦進行中，用和弦音當落點，把短句連成旋律。", "wip": true},
-    {"slug": "minor-ii-v-i", "title": "小調 ii–V–i", "desc": "用兩個音或三個音，練習從半減七和弦經過屬七和弦，回到小調主和弦。", "wip": true},
+    {"slug": "minor-ii-v-i", "title": "小調 ii–V–i", "desc": "從半減七和弦經過屬七和弦，回到小調主和弦。", "wip": true},
     {"slug": "minor-improv", "title": "小調旋律即興", "desc": "跟著小調 ii–V–i，練習把屬七和弦的變化音帶回主和弦。", "wip": true},
     {"slug": "scales", "title": "和弦配音階", "desc": "選出適合的音階，跟著伴奏即興。"},
-    {"slug": "voicing", "title": "Voicing", "desc": "聽同一個和弦的不同按法，試著彈出來。"}
+    {"slug": "voicing", "title": "和弦配置（voicing）", "desc": "聽同一個和弦的不同按法，試著彈出來。"}
   ],
 
   "rhythms": [

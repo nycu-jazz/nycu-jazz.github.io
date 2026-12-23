@@ -2,11 +2,14 @@
 // 時間一律用音訊時鐘：鼓聲排在音訊時鐘上，按鍵的時間也換算成「耳朵聽到的」音訊時間再比對。
 
 import { unlock, drum, heardTime, now, strum, bassNote } from "./audio.js";
+import { bindKeyHints } from "./input.js";
 import { pcOf, mod12, chordSymbol, voiceLead } from "./theory.js";
 
 const DATA = JSON.parse(document.getElementById("lab-data").textContent);
 const $ = (sel, root = document) => root.querySelector(sel);
 const SVG = "http://www.w3.org/2000/svg";
+
+bindKeyHints();
 
 const pattern = DATA.rhythms.find((r) => r.id === "bossa-clave");
 const LANES = ["hihat", "cross", "kick"];
@@ -279,6 +282,8 @@ function drawScore(notes, bars, lanesForPlayer, preview = false) {
     t.textContent = shortLabel(keymap[lane]);
     const short = el("text", { x: 8, y: Y[lane] + 4, class: "lane-name" }, fixedLayer);
     short.textContent = { hihat: "HH", cross: "CS", kick: "BD" }[lane];
+    const tap = el("text", { x: 10, y: Y[lane] + 4, class: "tap-help lane-hand" }, fixedLayer);
+    tap.textContent = { hihat: "右手", cross: "左手", kick: "腳" }[lane];
     cueMarks[lane] = el("circle", { cx: layout.hitX, cy: Y[lane], r: 11, class: "cue" }, fixedLayer);
   }
   el("line", { x1: layout.hitX, x2: layout.hitX, y1: 28, y2: 102, class: "hit-line" }, fixedLayer);
@@ -434,6 +439,10 @@ function start({ demo = false } = {}) {
 
   run = {
     demo, bars, spb, t0, notes, sched, si: 0, lanes,
+    settings: {
+      tempo: +ui.tempo.value, backing: ui.backing.value, click: ui.click.checked,
+      pattern: cloneLanes(activeLanes()),
+    },
     byLane: Object.fromEntries(LANES.map((l) => [l, notes.filter((n) => n.lane === l && n.player)])),
     ptr: Object.fromEntries(LANES.map((l) => [l, 0])),
     endTime: timeOf(bars * 4),
@@ -598,6 +607,39 @@ function finish() {
   showResult(r);
 }
 
+/** 建議只調整下一輪的設定，不改判定或成績。 */
+function recommendation(score, r) {
+  const { tempo, pattern: parts } = r.settings;
+  if (score >= 90) {
+    const add = LANES.find((lane) => parts[lane].length && !r.lanes.includes(lane));
+    if (add) return { add, text: "保持速度，試著多打一個聲部。", action: `加入 ${LANE_NAME[add]}` };
+    if (tempo < 160) {
+      const faster = Math.min(160, tempo + 10);
+      return { tempo: faster, text: "每個聲部都練過了，試著加快一點。", action: `挑戰 ${faster} BPM` };
+    }
+    return { demo: true, text: "已達最快速度。聽聽示範，比較輕重音。", action: "聽示範" };
+  }
+
+  const slower = score < 40 ? Math.min(80, tempo)
+    : Math.max(50, Math.round(tempo * (score < 70 ? 0.8 : 0.95) / 2) * 2);
+  if (slower === tempo) return { demo: true, text: "先跟著示範數拍，聽熟再打。", action: "先聽示範" };
+  return { tempo: slower, text: "放慢速度，等音符碰到金線再打。", action: `用 ${slower} BPM 再試` };
+}
+
+function replay(r, advice = {}) {
+  const settings = r.settings;
+  ui.tempo.value = advice.tempo ?? settings.tempo;
+  ui.length.value = r.bars;
+  ui.click.checked = settings.click;
+  ui.backing.value = settings.backing;
+  for (const input of ui.lanes) {
+    input.checked = r.lanes.includes(input.dataset.rLane) || input.dataset.rLane === advice.add;
+  }
+  save();
+  idle();
+  start({ demo: advice.demo });
+}
+
 function showResult(r) {
   const rows = r.lanes.map((lane) => {
     const s = r.stats[lane];
@@ -611,17 +653,15 @@ function showResult(r) {
   const mean = offsets.length ? (offsets.reduce((a, x) => a + x, 0) / offsets.length) * 1000 : 0;
 
   let feel;
-  if (!offsets.length) feel = "這一輪沒有打中任何音符。先放慢速度，或只打一個聲部試試。";
-  else if (mean < -20) feel = `平均早了 ${Math.round(-mean)} ms，有點趕拍。Bossa nova 要放鬆，跟著大鼓走。`;
-  else if (mean > 20) feel = `平均晚了 ${Math.round(mean)} ms，有點拖拍。如果每次都晚，也可能是耳機延遲，可以到下面「聲音延遲校正」調整。`;
-  else feel = `打中的音符平均偏差 ${Math.round(Math.abs(mean))} ms。`;
+  if (!offsets.length) feel = "這一輪沒有打中音符，無法判斷早晚拍。";
+  else {
+    const ms = Math.round(Math.abs(mean));
+    const direction = ms === 0 ? "落在拍點上" : `${mean < 0 ? "早" : "晚"}了 ${ms} ms`;
+    feel = `打中的 ${offsets.length} 下平均${direction}。`;
+    if (mean > 20) feel += "如果每次都偏晚，可以試試聲音延遲校正。";
+  }
 
-  let next;
-  if (score >= 90 && r.lanes.length < 3) next = "很穩！下一輪再多勾一個聲部。";
-  else if (score >= 90) next = +ui.tempo.value === 160 ? "三個聲部都很穩，換個節奏試試。" : `把速度調到 ${Math.min(160, +ui.tempo.value + 10)} BPM 再試一次。`;
-  else if (score >= 70) next = "差一點，同樣的設定再來一次。";
-  else if (+ui.tempo.value > 50) next = `先把速度調到 ${Math.max(50, +ui.tempo.value - 10)} BPM，再試一次。`;
-  else next = "先聽示範，跟著數拍再試一次。";
+  const next = recommendation(score, r);
 
   ui.result.innerHTML = `
     <h2>練習結果 · ${ui.tempo.value} BPM · ${r.bars} 小節</h2>
@@ -631,9 +671,10 @@ function showResult(r) {
       <tbody>${rows.map((x) => `<tr><th>${LANE_NAME[x.lane]}</th><td>${x.perfect}</td><td>${x.good}</td><td>${x.miss}</td><td>${x.acc}%</td></tr>`).join("")}</tbody>
     </table>
     <p>${feel}</p>
-    <p class="lab-context">${next}</p>
+    <p class="lab-context">${next.text}</p>
     <div class="lab-actions">
-      <button class="btn primary" type="button" data-r-again>再來一次</button>
+      <button class="btn primary" type="button" data-r-again>${next.action}</button>
+      <button class="btn" type="button" data-r-repeat>原設定再打</button>
       <button class="btn" type="button" data-r-adjust>調整設定</button>
     </div>`;
   ui.result.hidden = false;
@@ -644,7 +685,8 @@ function showResult(r) {
     $(".play-settings").open = true;
     ui.tempo.focus();
   });
-  $("[data-r-again]", ui.result).addEventListener("click", () => start());
+  $("[data-r-again]", ui.result).addEventListener("click", () => replay(r, next));
+  $("[data-r-repeat]", ui.result).addEventListener("click", () => replay(r));
 }
 
 function setRunning(on) {
@@ -737,7 +779,7 @@ $("[data-r-midi]").addEventListener("click", async () => {
         };
       }
       status.classList.toggle("success", !!names.length);
-      report(names.length ? `已連接：${names.join("、")}（低音區大鼓、中音區 cross-stick、高音區 hi-hat）` : "找不到 MIDI 裝置，插上後會自動連接。");
+      report(names.length ? `已連接：${names.join("、")}（低音區大鼓、中音區 cross-stick、高音區 hi-hat）。` : "找不到 MIDI 裝置，插上後會自動連接。");
     };
     bind();
     access.onstatechange = bind;
@@ -913,6 +955,11 @@ function refreshGrid() {
 
 /** 節奏改了：更新說明、格子、譜，並存檔 */
 function patternChanged() {
+  // 改過節奏後，舊的重試按鈕不應把新編的節奏覆蓋掉。
+  if (!ui.result.hidden) {
+    ui.result.hidden = true;
+    ui.banner.textContent = "預備四拍，音符碰到金線時敲擊。";
+  }
   updatePatternText();
   refreshGrid();
   save();
