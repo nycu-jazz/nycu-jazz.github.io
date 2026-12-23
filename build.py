@@ -29,7 +29,7 @@ WEEKDAYS = "一二三四五六日"
 STATUSES = ("performed", "scheduled", "syllabus")
 FONTS = (
     "https://fonts.googleapis.com/css2?family=Noticia+Text:ital@1"
-    "&family=Noto+Sans+TC:wght@300;400;500&family=Raleway:wght@200;300&display=swap"
+    "&family=Noto+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@300;400;500&family=Raleway:wght@200;300&display=swap"
 )
 
 e = escape
@@ -177,8 +177,9 @@ def page(*, root, path, title, description, body, current="", has_program_viewer
   <div class="wrap">
     <a class="brand" href="{home}" aria-label="{home_name}">NYCU <b>Jazz</b></a>
     <nav class="nav" aria-label="主要導覽">
-      {nav(f"{home}{slug(featured_term())}/", "課程資訊", "current")}
+      {nav(f"{home}{slug(featured_term())}/", "課程", "current")}
       {nav(f"{home}#archive", "歷屆演出", "archive")}
+      {nav(f"{home}performers/", "演出者", "performers")}
       {nav(f"{home}lab/", "Jazz Lab", "lab")}
     </nav>
   </div>
@@ -188,9 +189,13 @@ def page(*, root, path, title, description, body, current="", has_program_viewer
 </main>
 <footer class="site-footer">
   <div class="wrap">
-    <a class="brand" href="{home}" aria-label="{home_name}">NYCU <b>Jazz</b></a>
+    <p><a class="brand" href="{home}" aria-label="{home_name}">NYCU <b>Jazz</b></a><span>由修課學生開發與維護</span></p>
     <nav class="footer-links" aria-label="頁尾導覽">
-      {ext(repository, "GitHub")}
+      <a href="{home}{slug(featured_term())}/">課程</a>
+      <a href="{home}#archive">歷屆演出</a>
+      <a href="{home}performers/">演出者</a>
+      <a href="{home}lab/">Jazz Lab</a>
+      {ext(repository, "GitHub", "ext")}
     </nav>
   </div>
 </footer>
@@ -212,6 +217,8 @@ def video_poster(video, root):
 
 def video_block(video, root):
     title = e(video.get("title"))
+    # 同一屆的多支影片在窄欄位只顯示差異，例如「單曲：chameleon」
+    short = e(f'{video.get("kind", "影片")}：{video["title"].rsplit(" - ", 1)[-1]}')
     poster = video_poster(video, root)
     if video["type"] == "youtube":
         url = youtube_url(video)
@@ -231,13 +238,27 @@ def video_block(video, root):
       <span class="play" aria-hidden="true"></span>
     </span>"""
     return f"""<a class="video-card" href="{e(url)}" target="_blank" rel="noopener"{player} data-title="{title}" aria-label="播放：{title}">{preview}
-    <span class="video-title">{title}</span>
+    <span class="video-title">{title}</span><span class="video-short" aria-hidden="true">{short}</span>
   </a>"""
 
 
 def videos_block(videos, root):
     two = " two" if len(videos) > 1 else ""
     return f'<div class="videos{two}">\n' + "\n".join(video_block(v, root) for v in videos) + "\n</div>"
+
+
+def cue_seconds(cue):
+    """'約 5:50' -> 350"""
+    m = re.search(r"(?:(\d+):)?(\d+):(\d{2})", cue or "")
+    return int(m.group(1) or 0) * 3600 + int(m.group(2)) * 60 + int(m.group(3)) if m else None
+
+
+def piece_title(piece):
+    return piece if isinstance(piece, str) else piece["title"]
+
+
+def term_performers(sem):
+    return [name for name, terms in performers.collect(SEMESTERS).items() if sem["code"] in terms]
 
 
 def has_event_details(sem):
@@ -251,41 +272,68 @@ def has_event_details(sem):
 
 # ---------- 首頁 ----------
 
-def archive_row(sem, root, latest=False):
-    date_display = ""
-    if show := sem.get("show"):
-        date_iso = show["date"]
-        time = f'<span>{e(show_value(show, "time"))}</span>' if show.get("time") else ""
-        venue_name = show_value(show, "venue")
-        venue = f'\n          <small>{e(venue_name)}</small>' if venue_name else ""
-        date_display = f"""
-        <span class="archive-date">
-          <span><time datetime="{e(date_iso)}">{fmt_date(date_iso)}</time>{time}</span>{venue}
-        </span>"""
-    section_id = ' id="latest"' if latest else ""
-    videos = sem["videos"]
-    recordings = ""
-    if videos:
-        recordings = f'\n      <div class="archive-recordings">{videos_block(videos, root)}</div>'
-    thumbnail = ""
-    if photo := sem.get("photo"):
-        thumbnail = f'<img src="{root}{e(photo["share"])}" alt="" width="120" height="63" loading="lazy">'
-    term_label = f'<span class="archive-term"><strong>{e(sem["code"])}</strong>{thumbnail}</span>'
-    if has_event_details(sem):
-        row = f"""<a class="archive-row" href="{slug(sem)}/">
-        {term_label}{date_display}
-        <span class="archive-more">場次資訊 <span aria-hidden="true">→</span></span>
-      </a>"""
-    else:
-        row = f'<div class="archive-row">{term_label}</div>'
-    return f"""    <li{section_id}>
-      {row}{recordings}
+def show_line(sem):
+    show = sem.get("show")
+    if not show:
+        return '<span class="show-date">日期未記錄</span>'
+    time = f' <span>{e(show_value(show, "time"))}</span>' if show.get("time") else ""
+    venue = f'<span class="show-venue">{e(show_value(show, "venue"))}</span>' if show.get("venue") else ""
+    return (f'<span class="show-date"><time datetime="{e(show["date"])}">{fmt_date(show["date"])}</time>{time}</span>{venue}')
+
+
+def archive_row(sem, root):
+    pieces = [piece_title(piece) for piece in (sem.get("program") or {}).get("pieces", [])]
+    songs = ""
+    if pieces:
+        songs = (f'<span class="show-songs"><b>{len(pieces)} 首</b> '
+                 f'<span class="latin">{e("、".join(pieces))}</span></span>')
+    return f"""    <li class="show-row">
+      {videos_block(sem["videos"], root) if sem["videos"] else '<div class="videos"></div>'}
+      <a class="show-info" href="{slug(sem)}/">
+        <strong>{e(sem["code"])}</strong>
+        <span class="show-when">{show_line(sem)}</span>
+        {songs}
+        <span class="show-more"><span class="visually-hidden">{e(sem["code"])} 場次資訊</span><span aria-hidden="true">→</span></span>
+      </a>
     </li>"""
+
+
+def latest_show(sem, root):
+    show = sem["show"]
+    photo = sem.get("photo")
+    image = root + photo["share"] if photo else (video_poster(sem["videos"][0], root) if sem["videos"] else "")
+    picture = ""
+    if image:
+        picture = (f'<a class="latest-photo" href="{slug(sem)}/"><img src="{e(image)}" width="1200" height="630" '
+                   f'alt="{e(photo["alt"] if photo else sem["code"] + " 演出畫面")}"></a>')
+    pieces = (sem.get("program") or {}).get("pieces", [])
+    counts = [f"{len(pieces)} 首曲目"] if pieces else []
+    if people := term_performers(sem):
+        counts.append(f"{len(people)} 位演出者")
+    covers = "".join(
+        f'<img src="{root}{e(piece["album"]["cover"])}" width="96" height="96" alt="" loading="lazy" decoding="async">'
+        for piece in pieces if isinstance(piece, dict) and piece.get("album")
+    )
+    covers = f'<div class="latest-covers" aria-hidden="true">{covers}</div>' if covers else ""
+    watch = f'<a class="btn" href="{slug(sem)}/#video-h">看演出錄影</a>' if sem["videos"] else ""
+    program = f'<a class="btn primary" href="{slug(sem)}/#program-h">看曲目與演出者 <span aria-hidden="true">→</span></a>' if pieces else ""
+    return f"""<article class="latest" id="latest" aria-labelledby="latest-h">
+  <div class="latest-layout">
+    {picture}
+    <div class="latest-copy">
+      <p class="label">最近一場</p>
+      <h3 id="latest-h"><span>{e(sem["code"])}</span> 期末成果發表</h3>
+      <p class="latest-when">{show_line(sem)}</p>
+      <p class="latest-counts">{"・".join(counts)}</p>
+      {covers}
+      <div class="actions">{program}{watch}</div>
+    </div>
+  </div>
+</article>"""
 
 
 def build_home():
     root = ""
-    current_term = by_code(SITE["current"])
     event = featured_term()
     show = event.get("show") or {}
     event_date = ""
@@ -303,12 +351,22 @@ def build_home():
     event_label = "下一場演出" if event["status"] == "scheduled" else "本學期演出"
     program = event.get("program", {}).get("pieces", [])
     primary_url = f"{slug(event)}/"
-    primary_label = "查看演出資訊"
+    primary_label = "看演出資訊"
     if program:
         primary_url += "#program-h"
         has_credits = event.get("credits_by_role") or any(isinstance(piece, dict) and piece.get("performers") for piece in program)
-        primary_label = "查看曲目與演出者" if has_credits else "查看曲目"
-    archive = "\n".join(archive_row(s, root, latest=s["code"] == SITE["latest_show"]) for s in SEMESTERS)
+        primary_label = "看曲目與演出者" if has_credits else "看曲目"
+    elif event.get("course"):
+        primary_label = f"看 {event['code']} 課程與演出"
+    latest_term = by_code(SITE["latest_show"])
+    past = [s for s in SEMESTERS if s["status"] != "scheduled"]
+    archive = "\n".join(archive_row(s, root) for s in past if has_event_details(s) and s is not latest_term)
+    bare = "".join(f'<li><a href="{slug(s)}/">{e(s["code"])}</a></li>' for s in past if not has_event_details(s))
+    bare = f"""
+    <div class="bare-terms">
+      <p>這幾個學期只找到課綱，沒有公開的曲目或錄影。</p>
+      <ul>{bare}</ul>
+    </div>""" if bare else ""
 
     teacher_link = ext(SITE["teacher_url"], e(SITE["teacher"]))
     intro = (
@@ -316,24 +374,25 @@ def build_home():
         "在工程五館 EE115，同學從搖擺節奏和爵士和聲入手，學著用自己的樂器跟別人一起即興。"
         "到了學期後段，大家分組挑自己想演的爵士標準曲，準備期末上台。"
     )
+    labs = "\n".join(
+        f'<li><a href="lab/{e(c["slug"])}/"><b>{e(c["title"])}</b><span>{e(c["desc"])}</span></a></li>'
+        for c in LAB["cards"] if not c.get("wip")
+    )
+    latest = latest_show(latest_term, root)
 
     body = f"""<section class="hero" id="now" aria-labelledby="now-h">
   <div class="wrap hero-layout">
     <div class="hero-copy">
       <h1 id="now-h" lang="en">NYCU <span>Jazz</span></h1>
-      <p class="lede">{e(SITE["course_zh"])}</p>{course_info(event)}
+      <p class="tagline">誰說陽明交大<span>沒有爵士樂？</span></p>
+      <p class="lede">《{e(SITE["course_zh"])}》的課程資訊與歷屆期末演出。</p>
     </div>
     <div class="hero-event">
-      <p class="eyebrow event-label">{event_label}</p>
-      <h2 class="event-title">爵士期末成果發表</h2>{event_date}
+      <p class="label">{event_label}</p>
+      <h2 class="event-title">{e(event["code"])} 爵士期末成果發表</h2>{event_date}
       <p class="event-details"><strong>{time}</strong>{venue}</p>
       <a class="btn primary event-cta" href="{primary_url}">{primary_label}<span aria-hidden="true">→</span></a>
     </div>
-    <section class="course-intro" aria-labelledby="intro-h">
-      <h2 id="intro-h">誰說陽明交大沒有爵士樂？</h2>
-      <p>{intro}</p>
-      <p>本網頁為修課學生自行開發部署。更多課程資訊請見{ext(syllabus_url(current_term), e(current_term["code"]) + " 課程網頁", "ext")}。</p>
-    </section>
   </div>
 </section>
 
@@ -341,11 +400,30 @@ def build_home():
   <div class="wrap">
     <div class="section-head archive-head">
       <h2 id="archive-h">歷屆演出</h2>
-      <a href="performers/">演出者索引 →</a>
+      <a href="performers/">依演出者或曲名查詢 →</a>
     </div>
+    {latest}
     <ul class="archive">
 {archive}
-    </ul>
+    </ul>{bare}
+  </div>
+</section>
+
+<section class="section about" aria-labelledby="intro-h">
+  <div class="wrap about-layout">
+    <div>
+      <h2 id="intro-h">這門課在做什麼</h2>
+      <p>{intro}</p>
+      {course_info(event)}
+      <div class="actions"><a class="btn" href="{slug(event)}/">{e(event["code"])} 課程頁 <span aria-hidden="true">→</span></a></div>
+    </div>
+    <div>
+      <h2><a href="lab/">Jazz Lab</a></h2>
+      <p>把課堂上的節奏、和聲與音階做成可以直接彈、直接打的練習。</p>
+      <ul class="lab-links">
+{labs}
+      </ul>
+    </div>
   </div>
 </section>"""
 
@@ -393,57 +471,81 @@ def performer_credit(performer):
     return performers.link(performer["name"]) + f"（{e(instrument)}）"
 
 
-def program_block(program):
-    rows = []
+def program_list(sem):
+    """曲目表。能對應到錄影的曲目可以在同一頁播放，沒有 JavaScript 時照常開啟來源。"""
+    program = sem["program"]
     ordered = program.get("ordered", False)
+    recording = sem["videos"][0] if sem["videos"] else {}
+    rows = []
     for number, piece in enumerate(program["pieces"], start=1):
         if isinstance(piece, str):
             piece = {"title": piece}
-        title = f'<span class="piece-title">{e(piece.get("title"))}</span>'
-        number_html = f'<span class="piece-number" aria-hidden="true">{number:02d}</span>' if ordered else ""
         cue = piece.get("cue", "")
-        timestamp = f'<span class="piece-time">{e(cue)}</span>' if cue else ""
-        if piece.get("url"):
-            entry = ext(
-                piece["url"],
-                f'{title}{timestamp}<span class="piece-watch">觀看</span>',
-                "piece-content",
-            )
+        start = cue_seconds(cue)
+        url = piece.get("url") or (recording.get("url") if start is not None else None)
+        title = f'<span class="piece-title latin">{e(piece["title"])}</span>'
+        number_html = f'<span class="piece-number" aria-hidden="true">{number:02d}</span>' if ordered else ""
+        if url:
+            data = f' data-start="{start}"' if start is not None else ""
+            if (video := re.search(r"[?&]v=([\w-]{11})", url)) and video.group(1) != recording.get("id"):
+                data += f' data-video="{video.group(1)}"'
+            time = f'<span class="piece-time">{e(cue)}</span>' if cue else ""
+            head = (f'<a class="piece-head" href="{e(url)}" target="_blank" rel="noopener" data-piece{data}>{number_html}{title}'
+                    f'<span class="piece-play">{time}<span class="play-mark" aria-hidden="true"></span>'
+                    f'<span class="visually-hidden">播放</span></span></a>')
         else:
-            entry = f'<div class="piece-content">{title}{timestamp}</div>'
-        captions = []
-        if lineup := piece.get("performers"):
-            names = "、".join(performer_credit(performer) for performer in lineup)
-            captions.append(f'<p class="piece-performers">{names}</p>')
-        if captions:
-            entry = f'<div>{entry}{"".join(captions)}</div>'
-        anchor = performers.piece_id(program, number, piece)
-        rows.append(f'        <li id="{anchor}">{number_html}{entry}</li>')
-    list_html = ""
-    if rows:
-        tag = "ol" if ordered else "ul"
-        style = "pieces lineup ordered" if ordered else "pieces lineup"
-        list_html = f'      <{tag} class="{style}" role="list">\n' + "\n".join(rows) + f"\n      </{tag}>\n"
+            head = f'<div class="piece-head">{number_html}{title}</div>'
+        lineup = ""
+        if names := piece.get("performers"):
+            lineup = f'<p class="piece-performers">{"".join(f"<span>{performer_credit(name)}</span>" for name in names)}</p>'
+        rows.append(f'        <li id="{performers.piece_id(program, number, piece)}">{head}{lineup}</li>')
+    tag = "ol" if ordered else "ul"
+    html = f'<{tag} class="pieces{" ordered" if ordered else ""}" role="list">\n' + "\n".join(rows) + f"\n      </{tag}>"
     if source := program.get("source"):
-        list_html += f'      <p class="footnote">{ext(source["url"], e(source.get("label")))}</p>'
-    return split("演出曲目", list_html, "program-h", "split lineup-layout")
+        html += f'\n      <p class="footnote">曲目來源：{ext(source["url"], e(source.get("label")), "ext")}</p>'
+    return html
+
+
+def stage(sem, root):
+    """錄影和曲目放在一起，邊看邊選曲。"""
+    videos = sem["videos"]
+    has_pieces = bool((sem.get("program") or {}).get("pieces"))
+    player = ""
+    if videos:
+        player = f"""<div class="stage-player" id="video-h" data-stage>
+      {videos_block(videos, root)}
+      <p class="stage-now" role="status"></p>
+    </div>"""
+    pieces = f"""<div class="stage-set">
+      <h2 id="program-h">演出曲目</h2>
+      {program_list(sem)}
+    </div>""" if has_pieces else ""
+    layout = " with-player" if videos and has_pieces else ""
+    label = 'aria-labelledby="program-h"' if has_pieces else 'aria-label="演出錄影"'
+    return f"""<section class="concert-program" {label}>
+  <div class="wrap stage{layout}">
+    {player}
+    {pieces}
+  </div>
+</section>"""
 
 
 def credits_block(roles):
-    separator = "、"
     rows = "\n".join(
-        f'<div class="credit-row"><dt>{e(role)}</dt><dd>{separator.join(e(name) if role in ("指導", "助教") else performers.link(name) for name in names)}</dd></div>'
+        f'<div class="credit-row"><dt>{e(role)}</dt><dd>'
+        + "".join(f'<span>{e(name) if role in ("指導", "助教") else performers.link(name)}</span>' for name in names)
+        + "</dd></div>"
         for role, names in roles.items()
     )
-    return f"""
-  <section class="section credits" aria-labelledby="credits-h">
-    <div class="wrap split">
-      <h2 id="credits-h">演出名單</h2>
-      <dl class="credit-list">
-        {rows}
-      </dl>
-    </div>
-  </section>"""
+    many = " many" if len(roles) > 6 else ""
+    return f"""<section class="section tight credits" aria-labelledby="credits-h">
+  <div class="wrap split">
+    <h2 id="credits-h">演出名單</h2>
+    <dl class="credit-list{many}">
+{rows}
+    </dl>
+  </div>
+</section>"""
 
 
 def calendar_url(sem, title):
@@ -504,7 +606,9 @@ def album_collage(program, root, interactive=False):
 def course_sections(sem, root):
     course = json.loads((ROOT / "data" / sem["course"]).read_text(encoding="utf-8"))
     preparation = "\n".join(fact(label, text) for label, text in course["preparation"])
-    grading = "\n".join(fact(label, f"{weight}%") for label, weight in course["grading"])
+    grading = "\n".join(
+        f'<div class="fact" style="--weight:{weight}%"><dt>{e(label)}</dt><dd>{weight}%</dd></div>' for label, weight in course["grading"]
+    )
     labs = {c["slug"] for c in LAB["cards"] if not c.get("wip")}
     rows = []
     for step in course["schedule"]:
@@ -566,52 +670,47 @@ def build_semester(index):
     facts_html = f'\n      <dl class="concert-facts">{"".join(facts)}</dl>' if facts else ""
     actions = []
     sections = []
-    if program.get("pieces"):
-        if details_file:
-            details = json.loads((ROOT / "data" / details_file).read_text(encoding="utf-8"))
-            sections.append(program_viewer.render(program, details, root, sem["code"]))
-        else:
-            sections.append(f'<div class="concert-program">{program_block(program)}</div>')
-        if not details_file or sem.get("photo"):
-            actions.append('<a class="btn primary" href="#program-h">看曲目 <span aria-hidden="true">↓</span></a>')
-    if roles:
-        sections.append(credits_block(roles))
-        if not details_file:
-            actions.append('<a class="btn" href="#credits-h">看演出名單</a>')
-    if videos:
-        heading = ""
-        if videos[0].get("list") and not videos[0].get("id"):
+    pieces = program.get("pieces")
+    if pieces:
+        actions.append('<a class="btn primary" href="#program-h">看曲目 <span aria-hidden="true">↓</span></a>')
+    if details_file:
+        details = json.loads((ROOT / "data" / details_file).read_text(encoding="utf-8"))
+        sections.append(program_viewer.render(program, details, root, sem["code"]))
+        media = []
+        if videos:
             url = youtube_url(videos[0])
-            actions.append(ext(url, "完整播放清單", "btn ext"))
+            actions.append('<a class="btn" href="#video-h">看錄影 <span aria-hidden="true">↓</span></a>')
             publisher = videos[0].get("publisher")
-            credit = f'<span>錄影 · {e(publisher)}</span>' if publisher else ""
-            heading = f'<div class="section-head archive-head"><h2>演出錄影</h2>{credit}</div>'
-        sections.append(f"""<section class="section tight" id="video-h" aria-label="影片">
-  <div class="wrap">{heading}
-    {videos_block(videos, root)}
+            credit = f"錄影：{e(publisher)}，" if publisher else ""
+            media.append(f"""<div class="section-head archive-head"><h2 id="video-h">演出錄影</h2><p>{credit}{ext(url, "在 YouTube 開啟播放清單", "ext")}</p></div>
+    {videos_block(videos, root)}""")
+        if photo := sem.get("photo"):
+            actions.append('<a class="btn" href="#group-photo">看合照 <span aria-hidden="true">↓</span></a>')
+            media.append(f"""<figure class="group-photo" id="group-photo">
+      <a href="{root}{e(photo['src'])}"><img src="{root}{e(photo['src'])}" width="2000" height="1500" alt="{e(photo['alt'])}" loading="lazy" decoding="async"></a>
+      <figcaption>{e(sem["code"])} 演出合照，點圖看原尺寸</figcaption>
+    </figure>""")
+        if media:
+            sections.append(f"""<section class="section tight recordings"{' aria-labelledby="video-h"' if videos else ' aria-label="演出合照"'}>
+  <div class="wrap">
+    {"".join(media)}
   </div>
 </section>""")
-    if photo := sem.get("photo"):
-        actions.append('<a class="btn" href="#group-photo">看合照 <span aria-hidden="true">↓</span></a>')
-        sections.append(f"""<figure class="wrap group-photo" id="group-photo">
-  <figcaption>{e(sem["code"])} 演出合照</figcaption>
-  <a href="{root}{e(photo['src'])}">
-    <img src="{root}{e(photo['src'])}" alt="{e(photo['alt'])}" loading="lazy" decoding="async">
-  </a>
-</figure>""")
+    elif pieces or videos:
+        sections.append(stage(sem, root))
+    if roles:
+        sections.append(credits_block(roles))
+        actions.append('<a class="btn" href="#credits-h">看演出名單 <span aria-hidden="true">↓</span></a>')
     if sem["status"] == "scheduled" and (query := show.get("map_query")):
         actions.append(ext(map_url(query), "地圖導航", "btn ext"))
     if sem["status"] == "scheduled" and (calendar := calendar_url(sem, title)):
         actions.append(ext(calendar, "加入 Google 日曆", "btn ext"))
-    actions_html = f'\n      <nav class="concert-actions" aria-label="演出導覽">{"".join(actions)}</nav>' if actions else ""
-
+    recorded = has_event_details(sem)
+    if not recorded:
+        actions.append(ext(syllabus_url(sem), f"{e(sem['code'])} 官方課綱", "btn primary ext"))
+        actions.append(f'<a class="btn" href="{root}#archive">看其他學期的演出</a>')
+    actions_html = f'\n      <nav class="concert-actions" aria-label="本頁導覽">{"".join(actions)}</nav>' if actions else ""
     visual = album_collage(program, root, interactive=bool(details_file))
-    if not visual and videos and (poster := video_poster(videos[0], root)):
-        visual = f"""
-      <a class="concert-visual video-frame" href="#video-h" aria-label="前往播放器">
-        <img src="{e(poster)}" alt="" decoding="async">
-        <span class="play" aria-hidden="true"></span>
-      </a>"""
 
     if sources := sem.get("sources"):
         src_html = "\n".join(
@@ -623,14 +722,10 @@ def build_semester(index):
     newer = next((term for term in reversed(SEMESTERS[:index]) if has_event_details(term)), None)
     older = next((term for term in SEMESTERS[index + 1:] if has_event_details(term)), None)
     pager_newer = (
-        f'<a href="{root}{slug(newer)}/" rel="next"><small>← 較新的學期</small><b>{e(newer["code"])}</b></a>'
-        if newer
-        else '<span class="empty"></span>'
+        f'<a class="newer" href="{root}{slug(newer)}/" rel="next"><small>← 較新一屆</small><b>{e(newer["code"])}</b></a>' if newer else ""
     )
     pager_older = (
-        f'<a href="{root}{slug(older)}/" rel="prev"><small>較早的學期 →</small><b>{e(older["code"])}</b></a>'
-        if older
-        else f'<a href="{root}#archive"><small>回到列表 →</small><b>歷屆演出</b></a>'
+        f'<a class="older" href="{root}{slug(older)}/" rel="prev"><small>較早一屆 →</small><b>{e(older["code"])}</b></a>' if older else ""
     )
 
     info = course_info(sem)
@@ -641,7 +736,7 @@ def build_semester(index):
     <div>
       <p class="course-term">{e(sem['code'])}　{term_name(sem)}　·　{e(SITE["teacher"])}教授</p>
       <h1 id="concert-title">{e(SITE["course_zh"]).replace("、", "、<br>")}</h1>{info}
-      <nav class="course-links" aria-label="課程導覽"><a href="#prepare">選課與評分 ↓</a><a href="#schedule-h">課程進度 ↓</a></nav>
+      <nav class="course-links" aria-label="課程導覽"><a class="btn" href="#prepare">選課與評分 <span aria-hidden="true">↓</span></a><a class="btn" href="#schedule-h">課程進度 <span aria-hidden="true">↓</span></a></nav>
     </div>
     <div class="course-show">
       <h2>爵士期末成果發表</h2>{date_html}{facts_html}{actions_html}
@@ -650,15 +745,16 @@ def build_semester(index):
 </section>"""
         sections.insert(0, course_sections(sem, root))
     else:
-        syllabus_link = "" if info else "\n        " + ext(syllabus_url(sem), "課程綱要", "ext")
-        hero = f"""<section class="concert-hero" aria-labelledby="concert-title">
+        syllabus_link = ext(syllabus_url(sem), "官方課綱", "ext") if recorded and not info else ""
+        note = "" if recorded else '<p class="concert-note">這學期沒有找到公開的曲目、名單或錄影，目前只留下課綱。</p>'
+        heading = "期末成果發表" if recorded else "課程紀錄"
+        hero = f"""<section class="concert-hero{'' if visual else ' compact'}" aria-labelledby="concert-title">
   <div class="wrap concert-layout">
     <div class="concert-copy">
-      <div class="concert-kicker">
-        <p>{e(SITE['course_zh'])} <span>{e(SITE['teacher'])}教授</span></p>{syllabus_link}
-      </div>{info}
-      <h1 id="concert-title">爵士期末<br>成果發表</h1>
-      <p class="concert-term">{term_name(sem)}</p>{date_html}{facts_html}{actions_html}
+      <h1 id="concert-title"><span>{e(sem['code'])}</span> {heading}</h1>
+      <p class="concert-kicker">{term_name(sem)}<span>{e(SITE['course_zh'])}</span><span>{e(SITE['teacher'])}教授</span>{syllabus_link}</p>{info}{note}
+    </div>
+    <div class="concert-when">{date_html}{facts_html}{actions_html}
     </div>{visual}
   </div>
 </section>"""
@@ -667,9 +763,12 @@ def build_semester(index):
 
 {chr(10).join(sections)}
 
-<nav class="pager wrap" aria-label="前後學期">
-  {pager_newer}
-  {pager_older}
+<nav class="pager" aria-label="前後學期">
+  <div class="wrap">
+    {pager_newer}
+    <a class="all" href="{root}#archive">所有歷屆演出</a>
+    {pager_older}
+  </div>
 </nav>"""
 
     return page(
@@ -680,7 +779,7 @@ def build_semester(index):
             "選課準備、評分方式、課程進度與期末成果發表。" if course_page else "期末成果發表。"
         ),
         body=body,
-        current="current" if sem["code"] == featured_term()["code"] else "",
+        current="current" if sem["code"] == featured_term()["code"] else "archive",
         has_program_viewer=bool(details_file),
         extra_head=photo_meta(sem.get("photo")),
     )
@@ -689,9 +788,10 @@ def build_semester(index):
 def build_404():
     body = """<section class="lost">
   <div class="wrap">
-    <h1>404</h1>
-    <p>找不到這個頁面。</p>
-    <div class="actions"><a class="btn primary" href="/#archive">看歷屆演出</a><a class="btn" href="/">回首頁</a></div>
+    <p class="lost-code" aria-hidden="true">404</p>
+    <h1>找不到這個頁面</h1>
+    <p>網址可能打錯了，或頁面已經搬走。從這裡繼續：</p>
+    <div class="actions"><a class="btn primary" href="/">回首頁</a><a class="btn" href="/#archive">歷屆演出</a><a class="btn" href="/performers/">找演出者</a><a class="btn" href="/lab/">Jazz Lab</a></div>
   </div>
 </section>"""
     return page(root="/", path="/404.html", title="找不到頁面｜NYCU Jazz", description="找不到這個頁面。", body=body)
@@ -752,16 +852,16 @@ def main():
         out[f"{slug(semester)}/index.html"] = build_semester(i)
     out["performers/index.html"] = page(
         root="../", path="/performers/", title=f"演出者索引｜{SITE['name']}",
-        description="依姓名查詢陽明交大爵士課程歷屆演出曲目與場次。", body=performers.render(SEMESTERS),
+        description="依姓名、曲名或樂器查詢陽明交大爵士課程歷屆演出。", body=performers.render(SEMESTERS), current="performers",
     )
     out["lab/index.html"] = lab_page(
         path="/lab/", title="Jazz Lab", body=lab_pages.home(LAB, ext),
-        description="用互動小遊戲練習爵士即興的和弦音階對應與 voicing。",
+        description="用互動練習打 Bossa Nova 節奏、選和弦音階、彈 voicing。",
     )
     for name, title, body, description in (
         ("scales", "和弦配音階", lab_pages.scales(), "練習爵士即興時每個和弦該用哪個音階，並跟著伴奏即興。"),
         ("voicing", "Voicing", lab_pages.voicing(), "互動學習爵士鋼琴的 2 note、3 note、4 note 與 2 hand 4 note voicing。"),
-        ("rhythm", "常用節奏 Pattern", lab_pages.rhythm(), "像音樂遊戲一樣，跟著鼓譜練 Bossa nova 的 2-3 clave。"),
+        ("rhythm", "Bossa Nova 節奏", lab_pages.rhythm(), "像音樂遊戲一樣，跟著鼓譜練 Bossa nova 的 2-3 clave。"),
     ):
         out[f"lab/{name}/index.html"] = lab_page(
             path=f"/lab/{name}/", title=title, body=body, description=description, script=f"{name}.js",

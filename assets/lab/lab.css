@@ -452,8 +452,11 @@
   .workbench { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 1rem; }
   .voice-controls label:first-child { flex: 1 1 10rem; }
 }
+/* 最窄的手機讓琴鍵多一點寬度 */
+@media (max-width: 22.5rem) {
+  .lab-stage { padding-inline: 0.8rem; }
+}
 @media (max-width: 50rem) {
-  .lab-stage { padding-inline: min(4.1vw, var(--gutter)); }
   .lab-intro { gap: .75rem; }
   .practices, .workbench, .rhythm-info { grid-template-columns: minmax(0, 1fr); }
   .practice, .practices .scales, .practices .voicing { padding: 1.5rem 0; border-right: none; }

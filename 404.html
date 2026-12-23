@@ -17,7 +17,7 @@
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noticia+Text:ital@1&family=Noto+Sans+TC:wght@300;400;500&family=Raleway:wght@200;300&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noticia+Text:ital@1&family=Noto+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@300;400;500&family=Raleway:wght@200;300&display=swap">
 <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
@@ -26,8 +26,9 @@
   <div class="wrap">
     <a class="brand" href="/" aria-label="NYCU Jazz 首頁">NYCU <b>Jazz</b></a>
     <nav class="nav" aria-label="主要導覽">
-      <a href="/115b/">課程資訊</a>
+      <a href="/115b/">課程</a>
       <a href="/#archive">歷屆演出</a>
+      <a href="/performers/">演出者</a>
       <a href="/lab/">Jazz Lab</a>
     </nav>
   </div>
@@ -35,17 +36,22 @@
 <main id="main">
 <section class="lost">
   <div class="wrap">
-    <h1>404</h1>
-    <p>找不到這個頁面。</p>
-    <div class="actions"><a class="btn primary" href="/#archive">看歷屆演出</a><a class="btn" href="/">回首頁</a></div>
+    <p class="lost-code" aria-hidden="true">404</p>
+    <h1>找不到這個頁面</h1>
+    <p>網址可能打錯了，或頁面已經搬走。從這裡繼續：</p>
+    <div class="actions"><a class="btn primary" href="/">回首頁</a><a class="btn" href="/#archive">歷屆演出</a><a class="btn" href="/performers/">找演出者</a><a class="btn" href="/lab/">Jazz Lab</a></div>
   </div>
 </section>
 </main>
 <footer class="site-footer">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="NYCU Jazz 首頁">NYCU <b>Jazz</b></a>
+    <p><a class="brand" href="/" aria-label="NYCU Jazz 首頁">NYCU <b>Jazz</b></a><span>由修課學生開發與維護</span></p>
     <nav class="footer-links" aria-label="頁尾導覽">
-      <a href="https://github.com/nycu-jazz/nycu-jazz.github.io" target="_blank" rel="noopener">GitHub<span class="visually-hidden">（另開新分頁）</span></a>
+      <a href="/115b/">課程</a>
+      <a href="/#archive">歷屆演出</a>
+      <a href="/performers/">演出者</a>
+      <a href="/lab/">Jazz Lab</a>
+      <a class="ext" href="https://github.com/nycu-jazz/nycu-jazz.github.io" target="_blank" rel="noopener">GitHub<span class="visually-hidden">（另開新分頁）</span></a>
     </nav>
   </div>
 </footer>

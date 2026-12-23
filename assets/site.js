@@ -21,7 +21,91 @@
 
   // file:// 缺少嵌入播放器需要的網站來源，保留原連結。
   if (isFile) return;
-  const cards = document.querySelectorAll(".video-card:is([data-yt], [data-fb])");
+
+  function makePlayer({ youtube, list, facebook, start, title, width }) {
+    let url;
+    if (youtube) {
+      url = new URL("https://www.youtube-nocookie.com/embed/" + encodeURIComponent(youtube));
+      url.searchParams.set("autoplay", "1");
+      url.searchParams.set("rel", "0");
+      url.searchParams.set("playsinline", "1");
+      if (list) url.searchParams.set("list", list);
+      if (start) url.searchParams.set("start", start);
+    } else {
+      url = new URL("https://www.facebook.com/plugins/video.php");
+      url.searchParams.set("href", facebook);
+      url.searchParams.set("autoplay", "true");
+      url.searchParams.set("show_text", "false");
+      url.searchParams.set("width", Math.round(width).toString());
+      if (start) url.searchParams.set("t", start);
+    }
+    const player = document.createElement("iframe");
+    player.src = url.href;
+    player.title = title;
+    player.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    player.referrerPolicy = "strict-origin-when-cross-origin";
+    player.allowFullscreen = true;
+    return player;
+  }
+  const plainClick = (event) => !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button);
+
+  // 學期頁：錄影在曲目旁邊原地播放，點曲目就跳到那一段。
+  const stage = document.querySelector("[data-stage]");
+  if (stage) {
+    const status = stage.querySelector(".stage-now");
+    const cards = [...stage.querySelectorAll(".video-card")];
+    const pieces = [...document.querySelectorAll("[data-piece]")];
+    const main = cards[0];
+    const screen = document.createElement("div");
+    screen.className = "video-frame stage-screen";
+    screen.hidden = true;
+    main.before(screen);
+
+    function play(source, link, piece) {
+      screen.hidden = false;
+      main.classList.add("is-replaced");
+      screen.replaceChildren(makePlayer({ ...source, width: screen.clientWidth }));
+      stage.classList.add("is-playing");
+      stage.style.setProperty("--header", `${document.querySelector(".site-header").offsetHeight}px`);
+      for (const item of [...pieces, ...cards]) item.removeAttribute("aria-current");
+      (piece || link).setAttribute("aria-current", "true");
+      const original = document.createElement("a");
+      original.href = link.href;
+      original.target = "_blank";
+      original.rel = "noopener";
+      original.className = "ext";
+      original.textContent = source.youtube ? "在 YouTube 開啟" : "在 Facebook 開啟";
+      const now = document.createElement("span");
+      now.textContent = `正在播放：${source.title}`;
+      status.replaceChildren(now, original);
+      // 播放器不在畫面上時才捲動，不打斷正在看曲目的人。
+      const box = screen.getBoundingClientRect();
+      const top = document.querySelector(".site-header").offsetHeight;
+      if (box.top < top - 1 || box.bottom > innerHeight) screen.scrollIntoView({ block: "start" });
+    }
+    const cardSource = (card) => ({ youtube: card.dataset.yt, list: card.dataset.list, facebook: card.href, title: card.dataset.title });
+    for (const card of cards) {
+      card.addEventListener("click", (event) => {
+        if (!plainClick(event)) return;
+        event.preventDefault();
+        play(cardSource(card), card);
+        screen.firstElementChild.focus({ preventScroll: true });
+      });
+    }
+    for (const piece of pieces) {
+      piece.addEventListener("click", (event) => {
+        if (!plainClick(event)) return;
+        event.preventDefault();
+        const source = piece.dataset.video ? { youtube: piece.dataset.video } : cardSource(main);
+        source.title = piece.querySelector(".piece-title").textContent;
+        source.start = piece.dataset.start;
+        if (piece.dataset.start) delete source.list;
+        play(source, piece, piece);
+      });
+    }
+  }
+
+  const cards = document.querySelectorAll(".video-card:is([data-yt], [data-fb]):not([data-stage] *)");
   if (!cards.length) return;
 
   const panel = document.createElement("section");
@@ -67,7 +151,7 @@
   for (const card of cards) {
     card.setAttribute("aria-expanded", "false");
     card.addEventListener("click", function (event) {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+      if (!plainClick(event)) return;
       event.preventDefault();
       if (activeCard === card) {
         collapse();
@@ -93,45 +177,68 @@
       panel.inert = false;
       panel.classList.add("is-expanded");
 
-      let url;
-      if (card.dataset.yt) {
-        url = new URL("https://www.youtube-nocookie.com/embed/" + encodeURIComponent(card.dataset.yt));
-        url.searchParams.set("autoplay", "1");
-        url.searchParams.set("rel", "0");
-        if (card.dataset.list) url.searchParams.set("list", card.dataset.list);
-      } else {
-        url = new URL("https://www.facebook.com/plugins/video.php");
-        url.searchParams.set("href", card.href);
-        url.searchParams.set("autoplay", "true");
-        url.searchParams.set("show_text", "false");
-        url.searchParams.set("width", Math.round(frame.clientWidth).toString());
-      }
-
-      const player = document.createElement("iframe");
-      player.src = url.href;
-      player.title = title.textContent;
-      player.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-      player.referrerPolicy = "strict-origin-when-cross-origin";
-      player.allowFullscreen = true;
-      frame.replaceChildren(player);
+      frame.replaceChildren(makePlayer({
+        youtube: card.dataset.yt, list: card.dataset.list, facebook: card.href, title: card.dataset.title, width: frame.clientWidth,
+      }));
       close.focus({ preventScroll: true });
       panel.scrollIntoView({ block: "start" });
     });
   }
 })();
 
-const nameSearch = document.querySelector('#names input');
-if (nameSearch) {
-  const names = document.querySelectorAll('.name-list li');
-  const message = document.querySelector('#names [role="status"]');
-  nameSearch.hidden = false;
-  nameSearch.addEventListener('input', () => {
-    const query = nameSearch.value.trim().toLowerCase();
-    let found = false;
+const nameTools = document.querySelector(".roster-tools");
+if (nameTools) {
+  const search = nameTools.querySelector("input");
+  const buttons = [...nameTools.querySelectorAll("[data-term]")];
+  const names = [...document.querySelectorAll(".name-list li")];
+  const status = nameTools.querySelector('[role="status"]');
+  let term = "";
+  nameTools.hidden = false;
+
+  const filter = () => {
+    const query = search.value.trim().toLowerCase();
+    let count = 0;
     for (const item of names) {
-      item.hidden = !item.textContent.toLowerCase().includes(query);
-      if (!item.hidden) found = true;
+      const match = item.dataset.search.includes(query) && (!term || item.dataset.terms.split(" ").includes(term));
+      item.hidden = !match;
+      if (match) count += 1;
     }
-    message.hidden = found;
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.term === term));
+    if (!query && !term) status.textContent = "";
+    else if (count) status.textContent = `找到 ${count} 位`;
+    else {
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.className = "btn";
+      reset.textContent = "清除條件";
+      reset.addEventListener("click", () => {
+        search.value = "";
+        term = "";
+        filter();
+        search.focus();
+      });
+      status.replaceChildren("沒有符合的演出者。試試只輸入姓氏，或換個學期。", reset);
+    }
+  };
+  search.addEventListener("input", filter);
+  for (const button of buttons) button.addEventListener("click", () => { term = button.dataset.term; filter(); });
+  filter();
+
+  const mark = () => {
+    for (const link of document.querySelectorAll(".name-list a")) {
+      if (location.hash && link.hash === location.hash) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
+  };
+  addEventListener("hashchange", mark);
+  mark();
+  // 寬螢幕的紀錄就在列表旁邊，換人時列表留在原處。
+  document.querySelector(".name-list").addEventListener("click", (event) => {
+    const link = event.target.closest("a");
+    if (!link || !matchMedia("(min-width: 60rem)").matches || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const y = scrollY;
+    location.hash = link.hash;
+    scrollTo({ top: y, behavior: "instant" });
   });
 }

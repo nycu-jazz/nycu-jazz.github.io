@@ -40,35 +40,55 @@ def collect(semesters):
 
 
 def render(semesters):
-    names = []
-    profiles = []
     index = collect(semesters)
     if len({profile_id(name) for name in index}) != len(index):
         raise ValueError("演出者索引的連結重複")
+    dates = {sem["code"]: (sem.get("show") or {}).get("date") for sem in semesters}
+    names, profiles = [], []
     for name, terms in sorted(index.items()):
-        names.append(f'<li><a href="#{quote(profile_id(name), safe="")}">{escape(name)}</a></li>')
+        found = [name, *terms]
         groups = []
         for code, tracks in terms.items():
             url = f"../{code.lower()}/"
             songs = []
             for anchor, title, instrument in tracks:
+                found += [title, instrument]
                 part = f"<small>{escape(instrument)}</small>" if instrument else ""
-                songs.append(f'<li><a href="{url}#{escape(anchor)}">{escape(title)}{part}</a></li>')
+                songs.append(f'<li><a href="{url}#{escape(anchor)}"><span class="latin">{escape(title)}</span>{part}</a></li>')
             if not songs:
-                songs.append(f'<li><a href="{url}#credits-h">查看整場名單</a> <small>未列個別曲目</small></li>')
-            groups.append(f'<div><h3><a href="{url}">{escape(code)}</a></h3><ul>{"".join(songs)}</ul></div>')
-        profiles.append(f"""<section id="{escape(profile_id(name))}" tabindex="-1" class="profile">
+                songs.append(f'<li><a href="{url}#credits-h">列在整場名單，未註明曲目</a></li>')
+            day = f'<time datetime="{dates[code]}">{dates[code].replace("-", "/")}</time>' if dates[code] else ""
+            groups.append(f'<div><h3><a href="{url}">{escape(code)}</a>{day}</h3><ul>{"".join(songs)}</ul></div>')
+        search = escape(" ".join(dict.fromkeys(filter(None, found))).lower())
+        names.append(f'<li data-terms="{escape(" ".join(terms))}" data-search="{search}">'
+                     f'<a href="#{quote(profile_id(name), safe="")}"><b>{escape(name)}</b><small>{escape("、".join(terms))}</small></a></li>')
+        profiles.append(f"""<section id="{escape(profile_id(name))}" tabindex="-1" class="profile" aria-label="{escape(name)}的演出紀錄">
   <h2>{escape(name)}</h2>
-  {''.join(groups)}
-  <a class="back-to-names" href="#names">回到索引 ↓</a>
+  {"".join(groups)}
+  <a class="back-to-names" href="#names">← 回到姓名列表</a>
 </section>""")
+    again = "".join(
+        f'<li><a href="#{quote(profile_id(name), safe="")}">{escape(name)}<small>{escape("、".join(terms))}</small></a></li>'
+        for name, terms in sorted(index.items(), key=lambda item: -len(item[1])) if len(terms) > 1
+    )
+    again = f"<p>演過兩屆以上：</p><ul>{again}</ul>" if again else ""
+    codes = dict.fromkeys(code for sem in semesters for code in [sem["code"]] if any(code in terms for terms in index.values()))
+    filters = "".join(f'<button type="button" data-term="{escape(code)}" aria-pressed="false">{escape(code)}</button>' for code in codes)
     return f"""<div class="wrap roster">
   <h1>演出者索引</h1>
-  <p>點姓名看歷屆演出，點曲名回到當期節目表。紀錄依節目表上的姓名彙整。</p>
-  {chr(10).join(profiles)}
-  <div id="names">
-    <input hidden type="search" aria-label="搜尋演出者姓名" placeholder="搜尋演出者姓名" autocomplete="off">
-    <p role="status" hidden>找不到這個名字，試試只輸入姓氏。</p>
-    <ul class="name-list">{''.join(names)}</ul>
+  <p>{len(index)} 位同學與客席樂手。選一個名字，看他們在哪一屆演了哪些曲子。</p>
+  <div class="roster-layout">
+    <div id="names">
+      <div class="roster-tools" hidden>
+        <input type="search" aria-label="搜尋姓名、曲名或樂器" placeholder="姓名、曲名或樂器" autocomplete="off">
+        <div class="term-filter" role="group" aria-label="依學期篩選"><button type="button" data-term="" aria-pressed="true">全部</button>{filters}</div>
+        <p role="status"></p>
+      </div>
+      <ul class="name-list">{"".join(names)}</ul>
+    </div>
+    <div class="roster-detail">
+      <div class="roster-hint"><p>選一個名字，演出紀錄會出現在這裡。</p>{again}</div>
+      {chr(10).join(profiles)}
+    </div>
   </div>
 </div>"""

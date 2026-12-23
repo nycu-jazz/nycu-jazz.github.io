@@ -19,7 +19,7 @@ python3 -m http.server 8000
 
 ### 新增或更新一場演出
 
-在 `semesters` 裡填寫學期代碼 `code`、課號 `crs_no`、學分 `credits`、狀態 `status`、演出資訊 `show`、錄影 `videos` 和來源 `sources`。新學期放在陣列最前面。首頁與「課程資訊」會優先顯示日期最早的 `scheduled` 場次，沒有預告時使用 `site.current`。換學期時更新 `site.current`。演出結束後改為 `performed`，並將 `site.latest_show` 指向最近已演出的學期。
+在 `semesters` 裡填寫學期代碼 `code`、課號 `crs_no`、學分 `credits`、狀態 `status`、演出資訊 `show`、錄影 `videos` 和來源 `sources`。新學期放在陣列最前面。首頁與「課程」會優先顯示日期最早的 `scheduled` 場次，沒有預告時使用 `site.current`。換學期時更新 `site.current`。演出結束後改為 `performed`，並將 `site.latest_show` 指向最近已演出的學期，首頁「最近一場」會顯示它。
 
 | 欄位 | 填寫方式 |
 | --- | --- |
@@ -29,7 +29,7 @@ python3 -m http.server 8000
 | `photo` | 演出後可參照 115A 填入完整合照 `src`、1200 × 630 分享圖 `share` 和替代文字 `alt`。圖片路徑從專案根目錄起算。完整合照顯示於該學期演出頁，分享圖用於該頁的連結預覽。 |
 | `show` | 有日期時填 `date`（`YYYY-MM-DD`）。可加 `time`（`HH:MM–HH:MM`、台灣時間）、`venue`、`admission` 和供地圖搜尋的 `map_query`。缺少場次日期時可填 `null`。 |
 | `show.tentative` | 時間與地點尚未確認時填 `["time", "venue"]`，網站會在對應欄位及日曆活動標示「暫定」。確認後移除相應欄位，保留原始時間和地點格式。 |
-| `program.pieces` | 可直接填曲名，也可用物件填 `title`、該曲的 `performers`、演出錄影連結 `url`和時間戳 `cue`。`performers` 的每筆可填姓名，或用 `{"name": "姓名", "instrument": "口風琴"}` 標註該曲使用的樂器。有確定曲序時，在 `program` 設定 `ordered: true`。 |
+| `program.pieces` | 可直接填曲名，也可用物件填 `title`、該曲的 `performers`、演出錄影連結 `url` 和時間戳 `cue`（例如 `約 5:50`）。有 `url` 或 `cue` 的曲目可以在學期頁直接播放，錄影會從 `cue` 的時間開始。`performers` 的每筆可填姓名，或用 `{"name": "姓名", "instrument": "口風琴"}` 標註該曲使用的樂器。有確定曲序時，在 `program` 設定 `ordered: true`。 |
 | `credits_by_role` | 整場名單以角色分組，例如 `{"鋼琴": ["姓名"], "鼓": ["姓名"]}`。只有人名時可用「演出者」作為欄名。 |
 | `videos` | YouTube 用 `type: "youtube"` 和 `id`，Facebook 用 `type: "facebook"` 和 `url`。每支影片填 `title`，可另外指定 `thumbnail`。整場播放清單以第一首的影片 ID 作為 `id`，並填入清單 ID `list` 和上傳者 `publisher`。 |
 | `sources` | 來源以 `label`、`url`、`publisher` 記錄。曲目表的來源可填在 `program.source`。 |
@@ -40,10 +40,9 @@ python3 -m http.server 8000
 
 ### Jazz Lab
 
-`lab/` 是互動練習區，頁面同樣由 `build.py` 產生。課堂規則都在 [`data/lab.json`](data/lab.json)，改這裡就好，不必動程式：
+`lab/` 是互動練習區，頁面內容在 [`lab_pages.py`](lab_pages.py)，同樣由 `build.py` 產生。課堂規則都在 [`data/lab.json`](data/lab.json)，改這裡就好，不必動程式：
 
-目前只有 Bossa Nova 節奏 pattern 的遊戲是功能正常的。
-其他項目都還在施工中(即便有功能也還不健全，可以先忽略)。
+目前只有 Bossa Nova 節奏是完成的。和弦配音階與 Voicing 標示為試用版，功能還不健全；其他項目仍在施工中。
 
 ## 發布
 
