@@ -136,15 +136,17 @@ def render(semesters):
     tunes = collect_tunes(semesters)
     return f"""<div class="wrap roster">
   <h1>曲目與演出者</h1>
-  <form class="roster-tools" data-instrument-terms="{escape("、".join(with_instruments))}" role="search" hidden>
+  <form class="roster-search" role="search" hidden>
     <input type="search" name="q" aria-label="搜尋曲名、姓名或樂器" placeholder="曲名、姓名或樂器" autocomplete="off">
+  </form>
+  <div class="roster-tools" data-instrument-terms="{escape("、".join(with_instruments))}" hidden>
     <div class="view-switch" role="group" aria-label="索引">
       <button type="button" data-view="tunes" aria-pressed="true">曲目 <small>{len(tunes)}</small></button>
       <button type="button" data-view="people" aria-pressed="false">演出者 <small>{len(index)}</small></button>
     </div>
     <div class="term-filter" role="group" aria-label="依學期篩選"><button type="button" data-term="" aria-pressed="true">全部</button>{"".join(filters)}</div>
     <p role="status"></p>
-  </form>
+  </div>
   <section id="tunes" aria-labelledby="tunes-h">
     <h2 id="tunes-h">曲目</h2>
     <ul class="tune-list">

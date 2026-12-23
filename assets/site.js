@@ -197,7 +197,8 @@
 
 const nameTools = document.querySelector(".roster-tools");
 if (nameTools) {
-  const search = nameTools.querySelector("input");
+  const form = document.querySelector(".roster-search");
+  const search = form.querySelector("input");
   const status = nameTools.querySelector('[role="status"]');
   const buttons = [...nameTools.querySelectorAll("[data-term]")];
   const views = [...nameTools.querySelectorAll("[data-view]")];
@@ -213,10 +214,12 @@ if (nameTools) {
     }),
   }));
   const params = new URLSearchParams(location.search);
-  let term = "";
+  let term = buttons.some((button) => button.dataset.term === params.get("term")) ? params.get("term") : "";
+  let showPeople = false;
   let view = params.get("view") === "people" || location.hash.startsWith("#p-") || location.hash === "#names" ? "people" : "tunes";
   search.value = params.get("q") || "";
   nameTools.hidden = false;
+  form.hidden = false;
 
   // 直引號也找得到彎引號的曲名，é 打成 e 也可以
   const plain = (text) => text.toLowerCase().replaceAll("’", "'").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -235,6 +238,7 @@ if (nameTools) {
     }
     const people = new Set();
     let byInstrument = false;
+    let onlyByTune = true;
     for (const { group, term: code, items } of groups) {
       let shown = 0;
       for (const { item, detail, text, name, person, tracks } of items) {
@@ -247,6 +251,7 @@ if (nameTools) {
         if (!match) continue;
         shown += 1;
         people.add(person);
+        if (byName || hits.some(([, instrument]) => plain(instrument).includes(query))) onlyByTune = false;
         if (hits.some(([, instrument]) => plain(instrument).includes(query))) byInstrument = true;
       }
       group.hidden = !shown;
@@ -254,14 +259,24 @@ if (nameTools) {
     }
     // 搜尋時兩種結果都列出來，沒搜尋時一次看一種
     sections.tunes.hidden = query ? !tuneCount : view !== "tunes";
-    sections.people.hidden = query ? !people.size : view !== "people";
+    // 只因為曲名符合的人，曲目結果裡已經列出，先收起來
+    const folded = Boolean(query) && tuneCount > 0 && onlyByTune && !showPeople;
+    sections.people.hidden = query ? !people.size || folded : view !== "people";
     nameTools.classList.toggle("is-searching", Boolean(query));
     for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.term === term));
     for (const button of views) button.setAttribute("aria-pressed", String(button.dataset.view === view));
-    const counts = [tuneCount && `${tuneCount} 首曲目`, people.size && `${people.size} 位演出者`].filter(Boolean);
+    const counts = [tuneCount && `${tuneCount} 首曲目`, people.size && !folded && `${people.size} 位演出者`].filter(Boolean);
     if (!query) status.textContent = "";
     else if (counts.length) status.textContent = `找到 ${counts.join("、")}${byInstrument ? `。只有 ${nameTools.dataset.instrumentTerms} 的節目單記了每首的樂器。` : ""}`;
-    else {
+    if (folded && people.size) {
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "btn";
+      more.textContent = `看演過的 ${people.size} 人`;
+      more.addEventListener("click", () => { showPeople = true; filter(); sections.people.scrollIntoView({ block: "start" }); });
+      status.append(more);
+    }
+    if (query && !counts.length) {
       const reset = document.createElement("button");
       reset.type = "button";
       reset.className = "btn";
@@ -281,11 +296,12 @@ if (nameTools) {
     const next = new URLSearchParams();
     if (search.value.trim()) next.set("q", search.value.trim());
     if (view === "people") next.set("view", view);
+    if (term) next.set("term", term);
     const text = next.toString();
     history.replaceState(null, "", location.pathname + (text ? `?${text}` : "") + location.hash);
   };
-  search.addEventListener("input", update);
-  nameTools.addEventListener("submit", (event) => { event.preventDefault(); search.blur(); });
+  search.addEventListener("input", () => { showPeople = false; update(); });
+  form.addEventListener("submit", (event) => { event.preventDefault(); search.blur(); });
   for (const button of buttons) button.addEventListener("click", () => { term = button.dataset.term; update(); });
   for (const button of views) button.addEventListener("click", () => { view = button.dataset.view; update(); });
   filter();
@@ -321,7 +337,8 @@ if (lineups.length && matchMedia("(max-width: 43rem)").matches) {
     const count = document.createElement("b");
     count.textContent = `${names.length} 人`;
     const list = document.createElement("span");
-    list.textContent = names.join("、");
+    // 有樂器就先看編制，展開後看是誰
+    list.textContent = lineup.dataset.summary || names.join("、");
     toggle.append(count, list);
     toggle.setAttribute("aria-expanded", "false");
     lineup.hidden = true;
@@ -331,4 +348,14 @@ if (lineups.length && matchMedia("(max-width: 43rem)").matches) {
     });
     lineup.before(toggle);
   }
+  const all = document.createElement("button");
+  all.type = "button";
+  all.className = "lineup-all";
+  all.textContent = "展開全部演出者";
+  all.addEventListener("click", () => {
+    const open = [...lineups].some((lineup) => lineup.hidden);
+    for (const toggle of document.querySelectorAll(".lineup-toggle")) if ((toggle.getAttribute("aria-expanded") === "true") !== open) toggle.click();
+    all.textContent = open ? "收起全部演出者" : "展開全部演出者";
+  });
+  document.querySelector("#program-h").after(all);
 }

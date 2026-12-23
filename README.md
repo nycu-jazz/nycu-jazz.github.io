@@ -31,7 +31,7 @@ python3 -m http.server 8000
 | `show.tentative` | 時間與地點尚未確認時填 `["time", "venue"]`，網站會在對應欄位及日曆活動標示「暫定」。確認後移除相應欄位，保留原始時間和地點格式。 |
 | `program.pieces` | 可直接填曲名，也可用物件填 `title`、該曲的 `performers`、演出錄影連結 `url` 和時間戳 `cue`（例如 `約 5:50`）。有 `url` 或 `cue` 的曲目可以在學期頁直接播放，錄影會從 `cue` 的時間開始。`performers` 的每筆可填姓名，或用 `{"name": "姓名", "instrument": "口風琴"}` 標註該曲使用的樂器。有確定曲序時，在 `program` 設定 `ordered: true`。「曲目與演出者」頁會自動彙整各學期的同一首曲子；若寫法不同（例如少了 On），在 [`performers.py`](performers.py) 的 `SAME_TUNE` 加一筆對應。 |
 | `credits_by_role` | 整場名單以角色分組，例如 `{"鋼琴": ["姓名"], "鼓": ["姓名"]}`。只有人名時可用「演出者」作為欄名。 |
-| `videos` | YouTube 用 `type: "youtube"` 和 `id`，Facebook 用 `type: "facebook"` 和 `url`。每支影片填 `title`，可另外指定 `thumbnail`。整場播放清單以第一首的影片 ID 作為 `id`，並填入清單 ID `list` 和上傳者 `publisher`。 |
+| `videos` | YouTube 用 `type: "youtube"` 和 `id`，Facebook 用 `type: "facebook"` 和 `url`。每支影片填 `title` 和 `kind`，畫面上顯示「學期＋`kind`」；單曲影片加 `tune` 顯示曲名。可另外指定 `thumbnail`，播放清單可用 `poster_id` 指定封面取自哪支影片。整場播放清單以第一首的影片 ID 作為 `id`，並填入清單 ID `list` 和上傳者 `publisher`。 |
 | `sources` | 來源以 `label`、`url`、`publisher` 記錄。曲目表的來源可填在 `program.source`。 |
 
 115A 的 `program.details` 指向 [`data/115a-program.json`](data/115a-program.json)，保存作曲家、中文引文、原始出處與曲譜頁面尺寸；曲譜 WebP 放在 `assets/sheets/115a/`。封面、錄音連結與演出名單仍從 `data/site.json` 讀取。

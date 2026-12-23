@@ -53,7 +53,7 @@
           "title": "115A 爵士期末成果發表｜完整播放清單",
           "kind": "全場錄影",
           "publisher": "Sky Hong",
-          "thumbnail": "assets/photos/115a-share.jpg"
+          "poster_id": "jBEZpFV-laM"
         }
       ],
       "sources": [],
@@ -342,6 +342,7 @@
         {
           "type": "youtube",
           "id": "kol8XpLzLFQ",
+          "tune": "Chameleon",
           "title": "【114A】爵士和聲、即興與合奏 - chameleon",
           "kind": "單曲",
           "publisher": "NYCU人藝社院創作類跨域學程"
@@ -624,6 +625,7 @@
         {
           "type": "youtube",
           "id": "cK7gGIpV4hI",
+          "tune": "Howl’s Moving Castle",
           "list": "PLDZEP5aEea5A4vkjdsn7P9ybvsw8Gcl9G",
           "title": "111B 爵士和聲、即興與合奏 Howl's Moving Castle",
           "kind": "單曲",
