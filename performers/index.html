@@ -36,15 +36,17 @@
 <main id="main">
 <div class="wrap roster">
   <h1>曲目與演出者</h1>
-  <form class="roster-tools" data-instrument-terms="115A" role="search" hidden>
+  <form class="roster-search" role="search" hidden>
     <input type="search" name="q" aria-label="搜尋曲名、姓名或樂器" placeholder="曲名、姓名或樂器" autocomplete="off">
+  </form>
+  <div class="roster-tools" data-instrument-terms="115A" hidden>
     <div class="view-switch" role="group" aria-label="索引">
       <button type="button" data-view="tunes" aria-pressed="true">曲目 <small>42</small></button>
       <button type="button" data-view="people" aria-pressed="false">演出者 <small>83</small></button>
     </div>
     <div class="term-filter" role="group" aria-label="依學期篩選"><button type="button" data-term="" aria-pressed="true">全部</button><button type="button" data-term="115A" aria-pressed="false">115A</button><button type="button" data-term="114A" aria-pressed="false">114A</button><button type="button" data-term="113B" aria-pressed="false">113B</button><button type="button" data-term="112B" aria-pressed="false">112B</button><button type="button" data-term="111B" aria-pressed="false">111B</button><button type="button" data-term="109A" aria-pressed="false">109A</button></div>
     <p role="status"></p>
-  </form>
+  </div>
   <section id="tunes" aria-labelledby="tunes-h">
     <h2 id="tunes-h">曲目</h2>
     <ul class="tune-list">
