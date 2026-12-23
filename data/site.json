@@ -63,6 +63,7 @@
         "pieces": [
           {
             "title": "Billie’s Bounce",
+            "url": "https://www.youtube.com/watch?v=jBEZpFV-laM",
             "performers": [
               {"name": "馬茨", "instrument": "大提琴"},
               {"name": "林奕銘", "instrument": "薩克斯風"},
@@ -80,6 +81,7 @@
           },
           {
             "title": "Let’s Fall in Love",
+            "url": "https://www.youtube.com/watch?v=btaVsNVnYuc",
             "performers": [
               {"name": "許賀晴", "instrument": "人聲"},
               {"name": "蔡佾珊", "instrument": "口風琴"},
@@ -96,6 +98,7 @@
           },
           {
             "title": "The Girl from Ipanema",
+            "url": "https://www.youtube.com/watch?v=Ym4S1oUlToE",
             "performers": [
               {"name": "吳乘宇", "instrument": "薩克斯風"},
               {"name": "邱美慈", "instrument": "中提琴"},
@@ -113,6 +116,7 @@
           },
           {
             "title": "Autumn Leaves",
+            "url": "https://www.youtube.com/watch?v=bG2EeX4s0rM",
             "performers": [
               {"name": "吳乘宇", "instrument": "薩克斯風"},
               {"name": "林明學", "instrument": "口風琴"},
@@ -129,6 +133,7 @@
           },
           {
             "title": "Take Five",
+            "url": "https://www.youtube.com/watch?v=rOBQK0F1bBY",
             "performers": [
               {"name": "林奕銘", "instrument": "薩克斯風"},
               {"name": "李尹瑄", "instrument": "口風琴"},
@@ -145,6 +150,7 @@
           },
           {
             "title": "It Could Happen to You",
+            "url": "https://www.youtube.com/watch?v=tcxkDJGD9l0",
             "performers": [
               {"name": "馬茨", "instrument": "大提琴"},
               {"name": "楊宗錞", "instrument": "口風琴"},
@@ -162,6 +168,7 @@
           },
           {
             "title": "Bésame Mucho",
+            "url": "https://www.youtube.com/watch?v=4XHE--Al_4Q",
             "performers": [
               {"name": "邱美慈", "instrument": "中提琴"},
               {"name": "洪軾凱", "instrument": "半音階口琴"},
@@ -178,6 +185,7 @@
           },
           {
             "title": "So What",
+            "url": "https://www.youtube.com/watch?v=18u4B2nPDh4",
             "performers": [
               {"name": "洪軾凱", "instrument": "半音階口琴"},
               {"name": "余宸毅", "instrument": "口風琴"},
@@ -194,6 +202,7 @@
           },
           {
             "title": "Have You Met Miss Jones?",
+            "url": "https://www.youtube.com/watch?v=BrAh_YRb5v4",
             "performers": [
               {"name": "許賀晴", "instrument": "人聲"},
               {"name": "林奕銘", "instrument": "薩克斯風"},
@@ -211,6 +220,7 @@
           },
           {
             "title": "Spain",
+            "url": "https://www.youtube.com/watch?v=IYZP4YG5YO4",
             "performers": [
               {"name": "洪軾凱", "instrument": "半音階口琴"},
               {"name": "林明學", "instrument": "口風琴"},
@@ -640,7 +650,7 @@
             ]
           },
           {
-            "title": "Black Orpeus",
+            "title": "Black Orpheus",
             "url": "https://www.youtube.com/watch?v=SykGjU99yko",
             "performers": [
               "邱弘竣",

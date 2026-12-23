@@ -96,10 +96,10 @@
       piece.addEventListener("click", (event) => {
         if (!plainClick(event)) return;
         event.preventDefault();
-        const source = piece.dataset.video ? { youtube: piece.dataset.video } : cardSource(main);
+        const source = piece.dataset.video ? { youtube: piece.dataset.video, list: piece.dataset.list } : cardSource(main);
         source.title = piece.querySelector(".piece-title").textContent;
         source.start = piece.dataset.start;
-        if (piece.dataset.start) delete source.list;
+        if (piece.dataset.start && !piece.dataset.video) delete source.list;
         play(source, piece, piece);
       });
     }
@@ -190,22 +190,45 @@ const nameTools = document.querySelector(".roster-tools");
 if (nameTools) {
   const search = nameTools.querySelector("input");
   const buttons = [...nameTools.querySelectorAll("[data-term]")];
-  const names = [...document.querySelectorAll(".name-list li")];
+  const groups = [...document.querySelectorAll(".term-group")].map((group) => ({
+    group,
+    term: group.dataset.term,
+    items: [...group.querySelectorAll("li")].map((item) => {
+      const detail = item.querySelector("small");
+      return { item, detail, text: detail.textContent, name: item.dataset.name, person: item.querySelector("a").hash,
+        tracks: item.dataset.tracks.split("|").filter(Boolean).map((track) => track.split("\t")) };
+    }),
+  }));
   const status = nameTools.querySelector('[role="status"]');
   let term = "";
   nameTools.hidden = false;
 
   const filter = () => {
-    const query = search.value.trim().toLowerCase();
-    let count = 0;
-    for (const item of names) {
-      const match = item.dataset.search.includes(query) && (!term || item.dataset.terms.split(" ").includes(term));
-      item.hidden = !match;
-      if (match) count += 1;
+    // 直引號也找得到彎引號的曲名
+    const plain = (text) => text.toLowerCase().replaceAll("’", "'");
+    const query = plain(search.value.trim());
+    const people = new Set();
+    let byInstrument = false;
+    for (const { group, term: code, items } of groups) {
+      let shown = 0;
+      for (const { item, detail, text, name, person, tracks } of items) {
+        // 不是靠姓名找到的，就列出符合的曲子，看得出為什麼出現
+        const hits = !query || plain(name).includes(query) ? [] : tracks.filter((track) => track.some((part) => plain(part).includes(query)));
+        const match = (!term || term === code) && (!query || plain(name).includes(query) || hits.length > 0);
+        item.hidden = !match;
+        detail.textContent = match && hits.length ? hits.map(([title, instrument]) => title + (instrument ? `・${instrument}` : "")).join("、") : text;
+        if (!match) continue;
+        shown += 1;
+        people.add(person);
+        if (hits.some(([, instrument]) => plain(instrument).includes(query))) byInstrument = true;
+      }
+      group.hidden = !shown;
+      group.querySelector("h2 small").textContent = `${shown} 位`;
     }
+    const count = people.size;
     for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.term === term));
     if (!query && !term) status.textContent = "";
-    else if (count) status.textContent = `找到 ${count} 位`;
+    else if (count) status.textContent = `找到 ${count} 位${byInstrument ? `。只有 ${nameTools.dataset.instrumentTerms} 的節目單記了每首的樂器。` : ""}`;
     else {
       const reset = document.createElement("button");
       reset.type = "button";
@@ -233,8 +256,8 @@ if (nameTools) {
   addEventListener("hashchange", mark);
   mark();
   // 寬螢幕的紀錄就在列表旁邊，換人時列表留在原處。
-  document.querySelector(".name-list").addEventListener("click", (event) => {
-    const link = event.target.closest("a");
+  document.querySelector("#names").addEventListener("click", (event) => {
+    const link = event.target.closest(".name-list a");
     if (!link || !matchMedia("(min-width: 60rem)").matches || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     const y = scrollY;

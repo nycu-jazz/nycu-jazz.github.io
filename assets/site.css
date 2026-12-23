@@ -218,7 +218,8 @@ ul, ol { padding: 0; list-style: none; }
 .event-weekday { color: var(--muted); }
 .event-details { display: grid; justify-items: start; gap: 0.2rem; margin-top: 0.75rem; }
 .event-details strong { font-weight: 500; font-variant-numeric: tabular-nums; }
-.event-cta { justify-content: space-between; width: 100%; margin-top: 1.25rem; }
+.event-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.25rem; }
+.event-actions .btn { flex: 1 0 auto; justify-content: center; }
 
 /* ---------- 首頁：最近一場 ---------- */
 
@@ -455,12 +456,6 @@ ul, ol { padding: 0; list-style: none; }
 .concert-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.25rem; }
 .concert-actions .btn { padding-inline: 0.9rem; }
 .concert-visual { min-width: 0; }
-.recordings .section-head { margin-bottom: 1.25rem; }
-.recordings .section-head p { margin: 0; font-size: 0.9375rem; }
-.recordings .video-card { grid-template-columns: minmax(7rem, 15rem) minmax(0, 1fr); align-items: center; }
-.recordings .video-title { font-size: 1.125rem; }
-.recordings .play { width: 3rem; }
-.group-photo { margin-top: clamp(1.5rem, 4vw, 2.5rem); }
 .group-photo a { display: block; cursor: zoom-in; }
 .group-photo img { width: 100%; height: auto; }
 .group-photo figcaption { margin-top: 0.6rem; color: var(--muted); font-size: 0.9375rem; }
@@ -487,6 +482,7 @@ ul, ol { padding: 0; list-style: none; }
 .stage-player .video-card[aria-current] .video-title { font-weight: 600; }
 .stage-now { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; margin-top: 0.6rem; color: var(--paper-muted); font-size: 0.9375rem; }
 .stage-now:empty { display: none; }
+.stage-source { margin-top: 0.6rem; color: var(--paper-muted); font-size: 0.875rem; }
 .concert-program a:hover { color: var(--paper-accent); }
 .concert-program h2 { font-size: clamp(1.5rem, 2.8vw, 2.1rem); font-weight: 500; line-height: 1.3; }
 .pieces { margin-top: 0.85rem; border-top: 1px solid var(--paper-ink); }
@@ -496,6 +492,13 @@ ul, ol { padding: 0; list-style: none; }
 .piece-number { flex: none; width: 1.6rem; color: var(--paper-accent); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .piece-title { flex: 1; min-width: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 a.piece-head:hover .piece-title { text-decoration: underline; text-underline-offset: 0.2em; }
+.piece-name { flex: 1; display: grid; min-width: 0; line-height: 1.35; }
+.piece-name small { color: var(--paper-muted); font-size: 0.875rem; }
+.piece-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 0.75rem; }
+.piece-row .piece-head { flex: 1 1 15rem; }
+.piece-sheets { display: flex; gap: 0.4rem; }
+.piece-sheets button { min-height: 2.75rem; padding: 0 0.8rem; border: 1px solid var(--paper-accent); background: none; color: var(--paper-ink); font: inherit; font-size: 0.9375rem; cursor: pointer; }
+.piece-sheets button:hover { background: var(--paper-ink); color: var(--paper-card); }
 .piece-play { flex: none; display: flex; align-items: center; gap: 0.6rem; color: var(--paper-accent); }
 .piece-time { font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .play-mark { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid currentColor; border-radius: 50%; }
@@ -504,12 +507,13 @@ a.piece-head:hover .play-mark, .piece-head[aria-current] .play-mark { background
 .piece-head[aria-current] { background: var(--paper-card); box-shadow: inset 3px 0 0 var(--paper-accent); }
 .piece-performers { display: flex; flex-wrap: wrap; gap: 0 1rem; padding: 0 0.25rem 0.35rem; color: var(--paper-muted); font-size: 0.9375rem; }
 .ordered .piece-performers { padding-left: 2.7rem; }
+.piece-performers small { font-size: 0.875rem; color: var(--paper-accent); }
+.piece-performers .musician { color: var(--paper-ink); }
 .concert-program .footnote { margin-top: 1rem; color: var(--paper-muted); font-size: 0.875rem; }
 
 /* ---------- 名單 ---------- */
 
 .credit-list { border-top: 1px solid var(--line-strong); }
-.credit-list.many { columns: 2; column-gap: 3rem; border: 0; }
 .credit-row {
   display: grid;
   grid-template-columns: 6.5rem minmax(0, 1fr);
@@ -521,6 +525,8 @@ a.piece-head:hover .play-mark, .piece-head[aria-current] .play-mark { background
 }
 .credit-row dd { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 .credit-row dd > span { padding-block: 0.3rem; }
+.split.with-photo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 1.5rem; align-items: start; }
+.with-photo > h2 { grid-column: 1 / -1; }
 .credit-row dt { color: var(--brass); font-size: 0.9rem; }
 
 .split {
@@ -607,7 +613,7 @@ a.piece-head:hover .play-mark, .piece-head[aria-current] .play-mark { background
 .archive-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1.5rem; }
 .archive-head a, .back-to-names { color: var(--brass); font-size: 0.9375rem; }
 .musician { display: inline-block; white-space: nowrap; text-decoration-style: dotted; }
-.set li:target, .pieces > li:target { outline: 2px solid var(--paper-accent); outline-offset: 2px; }
+.pieces > li:target { outline: 2px solid var(--paper-accent); outline-offset: 2px; }
 .roster { padding-block: clamp(2rem, 5vw, 4rem); }
 .roster h1 { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.3; font-weight: 300; }
 .roster > p { margin-top: 0.4rem; color: var(--muted); }
@@ -619,9 +625,14 @@ a.piece-head:hover .play-mark, .piece-head[aria-current] .play-mark { background
 .term-filter button:hover { border-color: var(--brass); color: var(--text); }
 .term-filter [aria-pressed="true"] { border-color: var(--brass); background: var(--brass); color: #000; font-weight: 500; }
 .term-filter [aria-pressed="true"]:hover { color: #000; }
+.roster-tools [role="status"]:empty { display: none; }
 .roster-tools [role="status"] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; min-height: 1.75em; margin-top: 0.75rem; color: var(--muted); font-size: 0.9375rem; }
-.name-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0 1.25rem; margin-top: 0.5rem; }
-.name-list a { display: grid; align-content: center; min-height: 3.75rem; padding: 0.35rem 0.6rem; border-top: 1px solid var(--line); text-decoration: none; line-height: 1.45; }
+.term-group { margin-top: 1.5rem; }
+.term-group h2 { padding-bottom: 0.25rem; border-bottom: 1px solid var(--line-strong); font: 300 1.75rem/1.3 var(--display); font-variant-numeric: lining-nums; }
+.term-group h2 small { color: var(--muted); font: 400 0.9375rem var(--body); }
+.name-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0 1.25rem; }
+.name-list li { border-bottom: 1px solid var(--line); }
+.name-list a { display: grid; align-content: center; height: 100%; min-height: 3rem; padding: 0.35rem 0.6rem; text-decoration: none; line-height: 1.45; }
 .name-list b { font-weight: 500; }
 .name-list small { color: var(--muted); font-size: 0.875rem; }
 .name-list a:hover b { color: var(--brass); }
@@ -678,8 +689,8 @@ a.piece-head:hover .play-mark, .piece-head[aria-current] .play-mark { background
   .show-more { grid-area: 1 / 3 / span 2; }
 }
 @media (max-width: 52rem) {
-  .split, .videos.two, .about-layout, .latest-layout { grid-template-columns: minmax(0, 1fr); }
-  .credit-list.many, .stage:not(.with-player) .pieces { columns: 1; }
+  .split, .split.with-photo, .videos.two, .about-layout, .latest-layout { grid-template-columns: minmax(0, 1fr); }
+  .stage:not(.with-player) .pieces { columns: 1; }
   .stage.with-player, .concert-hero.compact .concert-layout { grid-template-columns: minmax(0, 1fr); }
   /* 播放後把影片留在畫面上方，往下選曲時還看得到 */
   .with-player .stage-player { position: static; }
@@ -701,8 +712,10 @@ a.piece-head:hover .play-mark, .piece-head[aria-current] .play-mark { background
   .show-more { grid-area: 1 / 2; }
   .show-row:not(:has(.video-card)) { grid-template-columns: minmax(0, 1fr); }
   .show-row > .videos:empty { display: none; }
-  .recordings .video-card { grid-template-columns: 7.5rem minmax(0, 1fr); }
-  .recordings .video-title { font-size: 1rem; }
+  /* 手機先看到曲目，專輯牆縮成兩列 */
+  .album-grid--ten { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .album-grid--ten li:first-child, .album-grid--ten li:last-child { grid-area: auto; }
+  .piece-sheets { width: 100%; padding: 0.15rem 0.25rem 0.35rem 2.7rem; order: 2; }
 }
 @media (max-width: 30rem) {
   html { scroll-padding-top: 4.5rem; }

@@ -17,6 +17,8 @@ const clamp = (value, lower, upper) => Math.min(upper, Math.max(lower, value));
 function layoutScore() {
   const viewportWidth = scoreScroll.clientWidth;
   const viewportHeight = scoreScroll.clientHeight;
+  // 上下各留半個可視高度，第一頁和最後一頁才能置中
+  scorePages.style.paddingBlock = `${viewportHeight / 2}px`;
   for (const page of scorePages.children) {
     const image = page.firstElementChild;
     const ratio = Number(image.getAttribute('width')) / Number(image.getAttribute('height'));
@@ -85,7 +87,7 @@ viewer.addEventListener('keydown', (event) => {
   else return;
   event.preventDefault();
 });
-const tunes = [...document.querySelectorAll('.set > li')].map((item) => ({ slug: item.id, title: item.querySelector('.song').textContent }));
+const tunes = [...document.querySelectorAll('.pieces > li')].map((item) => ({ slug: item.id, title: item.querySelector('.piece-title').textContent }));
 let shown;
 
 /** view 是 'score'（曲譜）或 'cover'（專輯）。 */
