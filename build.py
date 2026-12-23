@@ -864,7 +864,7 @@ def main():
     )
     for name, title, body, description in (
         ("scales", "和弦配音階", lab_pages.scales(), "練習爵士即興時每個和弦該用哪個音階，並跟著伴奏即興。"),
-        ("voicing", "Voicing", lab_pages.voicing(), "互動學習爵士鋼琴的 2 note、3 note、4 note 與 2 hand 4 note voicing。"),
+        ("voicing", "和弦配置（voicing）", lab_pages.voicing(), "互動學習爵士鋼琴的 2 note、3 note、4 note 與 2 hand 4 note voicing。"),
         ("rhythm", "Bossa Nova 節奏", lab_pages.rhythm(), "像音樂遊戲一樣，跟著鼓譜練 Bossa nova 的 2-3 clave。"),
     ):
         out[f"lab/{name}/index.html"] = lab_page(

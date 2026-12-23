@@ -146,7 +146,7 @@ ul, ol { padding: 0; list-style: none; }
 }
 .brand b { font-weight: 300; color: var(--brass); }
 
-.nav { display: flex; gap: clamp(0.9rem, 3vw, 2.25rem); }
+.nav { display: flex; flex-wrap: wrap; gap: 0 clamp(0.9rem, 3vw, 2.25rem); }
 .nav a {
   display: inline-flex;
   align-items: center;
