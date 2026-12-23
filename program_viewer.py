@@ -36,7 +36,7 @@ def album_template(slug, piece, info, root):
         raise ValueError(f'Invalid YouTube video URL for {slug}')
     return f'''<template id="cover-{slug}"><article class="album-view">
   <img src="{cover}" width="480" height="480" alt="{album_title} 專輯封面">
-  <div><h2>{title}</h2><p class="album-credit">{album_title}<br>{artist}</p>
+  <div><h2>{album_title}</h2><p class="album-credit">{artist}</p>
     <figure class="tune-reference"><blockquote cite="{source_url}">{quote}</blockquote>
       <figcaption><cite><a href="{source_url}" title="{escape(source['title'])}" target="_blank" rel="noopener noreferrer">{escape(publication)} ↗</a></cite></figcaption>
     </figure>
@@ -57,7 +57,18 @@ def score_template(slug, title, sheets, sheet_root):
 
 def dialog():
     return '''<dialog class="score-dialog" id="score-dialog" aria-label="圖片預覽">
-  <form method="dialog"><button class="score-close" aria-label="關閉預覽">×</button></form>
+  <div class="viewer-bar">
+    <h2 class="viewer-title latin" aria-live="polite"></h2>
+    <div class="viewer-tabs" role="group" aria-label="檢視內容">
+      <button type="button" data-view="score">曲譜</button>
+      <button type="button" data-view="cover">專輯</button>
+    </div>
+    <form method="dialog"><button class="score-close" aria-label="關閉預覽">×</button></form>
+  </div>
+  <div class="viewer-steps" role="group" aria-label="切換曲目">
+    <button type="button" data-step="-1">← 上一首</button>
+    <button type="button" data-step="1">下一首 →</button>
+  </div>
   <div class="score-scroll" tabindex="0" aria-label="檢視圖片"><div class="score-pages"></div></div>
   <div class="album-scroll" tabindex="0" hidden></div>
   <div class="score-zoom" role="group" aria-label="曲譜縮放">

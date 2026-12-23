@@ -85,24 +85,48 @@ viewer.addEventListener('keydown', (event) => {
   else return;
   event.preventDefault();
 });
-document.addEventListener('click', (event) => {
-  const trigger = event.target.closest('.viewer-trigger');
-  if (!trigger || viewer.open) return;
-  const template = document.getElementById(trigger.dataset.image);
-  const isAlbum = trigger.classList.contains('cover-trigger');
+const tunes = [...document.querySelectorAll('.set > li')].map((item) => ({ slug: item.id, title: item.querySelector('.song').textContent }));
+let shown;
+
+/** view 是 'score'（曲譜）或 'cover'（專輯）。 */
+function show(view, slug) {
+  const index = tunes.findIndex((tune) => tune.slug === slug);
+  const template = document.getElementById(`${view}-${slug}`);
+  const isAlbum = view === 'cover';
+  shown = { view, index };
   const scrollArea = isAlbum ? albumScroll : scoreScroll;
   viewer.dataset.mode = isAlbum ? 'album' : 'score';
   albumScroll.hidden = !isAlbum;
   (isAlbum ? albumScroll : scorePages).replaceChildren(template.content.cloneNode(true));
-  viewer.setAttribute('aria-label', trigger.getAttribute('aria-label'));
-  openedBy = trigger;
+  viewer.setAttribute('aria-label', `${tunes[index].title} · ${isAlbum ? '專輯' : '曲譜'}`);
+  viewer.querySelector('.viewer-title').textContent = tunes[index].title;
+  for (const tab of viewer.querySelectorAll('[data-view]')) tab.setAttribute('aria-pressed', String(tab.dataset.view === view));
+  viewer.querySelector('[data-step="-1"]').disabled = index === 0;
+  viewer.querySelector('[data-step="1"]').disabled = index === tunes.length - 1;
+  pinch = undefined;
   zoom = 1;
-  viewer.showModal();
+  if (!viewer.open) viewer.showModal();
   if (!isAlbum) layoutScore();
   const firstPageCenter = isAlbum ? 0 : scorePages.firstElementChild.getBoundingClientRect().height / 2;
   scrollArea.scrollTo(0, firstPageCenter);
-  scrollArea.focus({ preventScroll: true });
+  return scrollArea;
+}
+
+document.addEventListener('click', (event) => {
+  const trigger = event.target.closest('.viewer-trigger');
+  if (!trigger || viewer.open) return;
+  openedBy = trigger;
+  const [view, slug] = trigger.dataset.image.split(/-(.*)/);
+  show(view, slug).focus({ preventScroll: true });
 });
+for (const tab of viewer.querySelectorAll('[data-view]')) tab.addEventListener('click', () => show(tab.dataset.view, tunes[shown.index].slug));
+for (const step of viewer.querySelectorAll('[data-step]')) {
+  step.addEventListener('click', () => {
+    show(shown.view, tunes[shown.index + Number(step.dataset.step)].slug);
+    // 到頭尾時按鈕會停用，把焦點交給另一個方向
+    if (step.disabled) viewer.querySelector('[data-step]:not(:disabled)').focus();
+  });
+}
 viewer.addEventListener('close', () => {
   scorePages.replaceChildren();
   albumScroll.replaceChildren();
