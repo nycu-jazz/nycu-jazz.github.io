@@ -14,7 +14,7 @@
   --bg: #060606;
   --surface: #0f0f0e;
   --text: #f1eee7;
-  --muted: #a9a59c;
+  --muted: #bab6ac;
   --brass: #c9ae6c;        /* 文字與重點用，黑底對比約 9:1 */
   --brass-deep: #837244;   /* 線條與裝飾用 */
   --line: rgba(241, 238, 231, 0.14);
@@ -307,7 +307,7 @@ ul, ol { padding: 0; list-style: none; }
 .show-when { display: grid; font-variant-numeric: tabular-nums; }
 .show-date { font-weight: 500; }
 .show-date time, .show-date > span { white-space: nowrap; }
-.show-venue { color: var(--muted); font-size: 0.875rem; line-height: 1.5; }
+.show-venue { color: var(--muted); font-size: 0.9375rem; line-height: 1.5; }
 .show-songs { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: 0.9375rem; line-height: 1.6; }
 .show-songs b { margin-right: 0.35rem; color: var(--text); font-weight: 500; }
 .show-more { font-size: 1.25rem; transition: transform 0.2s; }
@@ -491,7 +491,10 @@ ul, ol { padding: 0; list-style: none; }
 .piece-head { display: flex; align-items: center; gap: 0.85rem; min-height: 2.75rem; padding: 0.4rem 0.25rem; text-decoration: none; }
 .piece-number { flex: none; width: 1.6rem; color: var(--paper-accent); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .piece-title { flex: 1; min-width: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-a.piece-head:hover .piece-title { text-decoration: underline; text-underline-offset: 0.2em; }
+@media (hover: hover) {
+  a.piece-head:hover .piece-title { text-decoration: underline; text-underline-offset: 0.2em; }
+  a.piece-head:hover .play-mark { background: var(--paper-ink); border-color: var(--paper-ink); color: var(--paper-card); }
+}
 .piece-name { flex: 1; display: grid; min-width: 0; line-height: 1.35; }
 .piece-name small { color: var(--paper-muted); font-size: 0.875rem; }
 .piece-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 0.75rem; }
@@ -503,11 +506,18 @@ a.piece-head:hover .piece-title { text-decoration: underline; text-underline-off
 .piece-time { font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .play-mark { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid currentColor; border-radius: 50%; }
 .play-mark::after { content: ""; margin-left: 0.15rem; border-style: solid; border-width: 0.3rem 0 0.3rem 0.5rem; border-color: transparent transparent transparent currentColor; }
-a.piece-head:hover .play-mark, .piece-head[aria-current] .play-mark { background: var(--paper-ink); border-color: var(--paper-ink); color: var(--paper-card); }
+.piece-head[aria-current] .play-mark { background: var(--paper-ink); border-color: var(--paper-ink); color: var(--paper-card); }
 .piece-head[aria-current] { background: var(--paper-card); box-shadow: inset 3px 0 0 var(--paper-accent); }
-.piece-performers { display: flex; flex-wrap: wrap; gap: 0 1rem; padding: 0 0.25rem 0.35rem; color: var(--paper-muted); font-size: 0.9375rem; }
+.piece-performers { display: flex; flex-wrap: wrap; gap: 0 0.8rem; padding: 0 0.25rem 0.15rem; color: var(--paper-muted); font-size: 1rem; }
+.piece-performers > span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.lineup-toggle { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 2.75rem; padding: 0 0.6rem 0.2rem 2.7rem; border: 0; background: none; color: var(--paper-muted); font: inherit; font-size: 0.9375rem; text-align: left; cursor: pointer; }
+.lineup-toggle b { flex: none; font-weight: 500; color: var(--paper-ink); }
+.lineup-toggle span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lineup-toggle::after { content: ""; flex: none; width: 0.5rem; height: 0.5rem; border: solid var(--paper-accent); border-width: 0 1.5px 1.5px 0; transform: translateY(-25%) rotate(45deg); }
+.lineup-toggle[aria-expanded="true"]::after { transform: translateY(25%) rotate(225deg); }
+.lineup-toggle[aria-expanded="true"] span { visibility: hidden; }
 .ordered .piece-performers { padding-left: 2.7rem; }
-.piece-performers small { font-size: 0.875rem; color: var(--paper-accent); }
+.piece-performers small { font-size: 0.9375rem; color: var(--paper-accent); }
 .piece-performers .musician { color: var(--paper-ink); }
 .concert-program .footnote { margin-top: 1rem; color: var(--paper-muted); font-size: 0.875rem; }
 
@@ -519,14 +529,15 @@ a.piece-head:hover .play-mark, .piece-head[aria-current] .play-mark { background
   grid-template-columns: 6.5rem minmax(0, 1fr);
   align-items: baseline;
   gap: 0.3rem 1rem;
-  padding-block: 0.35rem;
+  min-height: 2.75rem;
   border-bottom: 1px solid var(--line);
   break-inside: avoid;
 }
 .credit-row dd { display: flex; flex-wrap: wrap; gap: 0 1rem; }
-.credit-row dd > span { padding-block: 0.3rem; }
+
 .split.with-photo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 1.5rem; align-items: start; }
 .with-photo > h2 { grid-column: 1 / -1; }
+@media (min-width: 52.01rem) { .with-photo .group-photo { position: sticky; top: 5rem; } }
 .credit-row dt { color: var(--brass); font-size: 0.9rem; }
 
 .split {
@@ -611,14 +622,37 @@ a.piece-head:hover .play-mark, .piece-head[aria-current] .play-mark { background
 /* ---------- 演出者 ---------- */
 
 .archive-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1.5rem; }
-.archive-head a, .back-to-names { color: var(--brass); font-size: 0.9375rem; }
-.musician { display: inline-block; white-space: nowrap; text-decoration-style: dotted; }
+.archive-head a, .back-to-names { color: var(--brass); font-size: 1rem; }
+.find { display: flex; flex: 0 1 26rem; }
+.find input { flex: 1; min-width: 0; }
+.find .btn { border-left: 0; }
+.find input, .roster-tools input { min-height: 3rem; padding: 0.6rem 0.9rem; border: 1px solid var(--line-strong); border-radius: 0; background: var(--surface); color: inherit; font: inherit; }
+.find input::placeholder { color: var(--muted); opacity: 1; }
+.musician { display: inline-flex; align-items: center; min-height: 2.25rem; white-space: nowrap; text-decoration-style: dotted; }
 .pieces > li:target { outline: 2px solid var(--paper-accent); outline-offset: 2px; }
 .roster { padding-block: clamp(2rem, 5vw, 4rem); }
 .roster h1 { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.3; font-weight: 300; }
-.roster > p { margin-top: 0.4rem; color: var(--muted); }
+.roster > section > h2 { margin-top: 2rem; font-size: clamp(1.5rem, 2.8vw, 2rem); font-weight: 400; }
+.roster-tools:not([hidden]):not(.is-searching) ~ section > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tune-list { columns: 2; column-gap: clamp(2rem, 5vw, 4rem); margin-top: 1rem; }
+.tune-list > li { break-inside: avoid; padding-bottom: 1.1rem; }
+.tune-list h3 { font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
+.tune-list li a { display: flex; align-items: center; gap: 0.9rem; min-height: 2.75rem; padding-block: 0.3rem; border-top: 1px solid var(--line); text-decoration: none; line-height: 1.5; }
+.tune-list li a:hover { color: var(--brass); }
+.tune-list b { flex: none; width: 3.2rem; color: var(--brass); font: 300 1.125rem var(--display); font-variant-numeric: lining-nums; }
+.tune-list li a > span:not([class]) { flex: 1; color: var(--muted); font-size: 0.9375rem; }
+.tune-list .play-mark, .profile .play-mark { flex: none; color: var(--brass); }
+.tune-list a:hover .play-mark, .profile a:hover .play-mark { background: var(--brass); border-color: var(--brass); color: #000; }
 .roster-layout { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(2rem, 5vw, 4rem); align-items: start; margin-top: 1.75rem; }
-.roster-tools input { width: 100%; min-height: 3rem; padding: 0.6rem 0.9rem; border: 1px solid var(--line-strong); border-radius: 0; background: var(--surface); color: inherit; font: inherit; }
+.roster-tools { margin-top: 1.25rem; }
+.roster-tools input { width: 100%; }
+.view-switch { display: flex; margin-top: 0.75rem; border: 1px solid var(--line-strong); }
+.view-switch button { flex: 1; min-height: 3rem; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.view-switch button + button { border-left: 1px solid var(--line-strong); }
+.view-switch small { font-size: 0.875rem; }
+.view-switch button:hover { color: var(--text); }
+.view-switch [aria-pressed="true"] { background: #221d13; color: var(--text); box-shadow: inset 0 -2px 0 var(--brass); }
+.is-searching .view-switch { display: none; }
 .roster-tools input::placeholder { color: var(--muted); opacity: 1; }
 .term-filter { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
 .term-filter button { min-height: 2.75rem; padding-inline: 0.9rem; border: 1px solid var(--line-strong); background: none; color: var(--muted); font: inherit; font-size: 0.9375rem; cursor: pointer; }
@@ -628,8 +662,8 @@ a.piece-head:hover .play-mark, .piece-head[aria-current] .play-mark { background
 .roster-tools [role="status"]:empty { display: none; }
 .roster-tools [role="status"] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; min-height: 1.75em; margin-top: 0.75rem; color: var(--muted); font-size: 0.9375rem; }
 .term-group { margin-top: 1.5rem; }
-.term-group h2 { padding-bottom: 0.25rem; border-bottom: 1px solid var(--line-strong); font: 300 1.75rem/1.3 var(--display); font-variant-numeric: lining-nums; }
-.term-group h2 small { color: var(--muted); font: 400 0.9375rem var(--body); }
+.term-group h3 { padding-bottom: 0.25rem; border-bottom: 1px solid var(--line-strong); font: 300 1.75rem/1.3 var(--display); font-variant-numeric: lining-nums; }
+.term-group h3 small { color: var(--muted); font: 400 0.9375rem var(--body); }
 .name-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0 1.25rem; }
 .name-list li { border-bottom: 1px solid var(--line); }
 .name-list a { display: grid; align-content: center; height: 100%; min-height: 3rem; padding: 0.35rem 0.6rem; text-decoration: none; line-height: 1.45; }
@@ -652,7 +686,8 @@ a.piece-head:hover .play-mark, .piece-head[aria-current] .play-mark { background
 .profile h3 { display: flex; align-items: baseline; gap: 0.75rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--line-strong); font: 300 1.5rem/1.4 var(--display); font-variant-numeric: lining-nums; }
 .profile h3 a { color: var(--brass); }
 .profile h3 time { color: var(--muted); font: 400 0.875rem var(--body); }
-.profile li a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; padding-block: 0.3rem; border-bottom: 1px solid var(--line); text-decoration: none; line-height: 1.45; }
+.profile li a > .latin { flex: 1; }
+.profile li a { display: flex; align-items: center; gap: 0.9rem; min-height: 2.75rem; padding-block: 0.3rem; border-bottom: 1px solid var(--line); text-decoration: none; line-height: 1.45; }
 .profile li a:hover { color: var(--brass); }
 .profile small { flex: none; color: var(--muted); font-size: 0.875rem; }
 .back-to-names { display: none; align-items: center; min-height: 2.75rem; margin-top: 0.75rem; }
@@ -695,7 +730,7 @@ a.piece-head:hover .play-mark, .piece-head[aria-current] .play-mark { background
   /* 播放後把影片留在畫面上方，往下選曲時還看得到 */
   .with-player .stage-player { position: static; }
   .with-player .stage-player.is-playing { position: sticky; top: var(--header, 3.25rem); z-index: 5; margin-inline: calc(var(--gutter) * -1); padding: 0 var(--gutter) 0.5rem; background: var(--paper); }
-  .is-playing .video-card.is-replaced { display: none; }
+  .is-playing .video-card.is-replaced, .is-playing .stage-source { display: none; }
 }
 @media (max-width: 43rem) {
   .hero { padding-block: 1.75rem 2.5rem; }
@@ -715,7 +750,12 @@ a.piece-head:hover .play-mark, .piece-head[aria-current] .play-mark { background
   /* 手機先看到曲目，專輯牆縮成兩列 */
   .album-grid--ten { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .album-grid--ten li:first-child, .album-grid--ten li:last-child { grid-area: auto; }
-  .piece-sheets { width: 100%; padding: 0.15rem 0.25rem 0.35rem 2.7rem; order: 2; }
+  .piece-row { flex-wrap: nowrap; gap: 0; }
+  .piece-row .piece-head { flex: 1; min-width: 0; gap: 0.6rem; }
+  .piece-sheets { gap: 0; }
+  .piece-sheets button { min-width: 2.75rem; padding: 0 0.35rem; border: 0; text-decoration: underline; text-decoration-color: var(--paper-accent); text-underline-offset: 0.25em; }
+  .tune-list { columns: 1; }
+  .archive-head .find { flex-basis: 100%; }
 }
 @media (max-width: 30rem) {
   html { scroll-padding-top: 4.5rem; }
@@ -727,6 +767,10 @@ a.piece-head:hover .play-mark, .piece-head[aria-current] .play-mark { background
   .credit-row { grid-template-columns: 5.75rem minmax(0, 1fr); }
   .pager .wrap { gap: 0.5rem; }
 }
+
+@media (pointer: coarse) { .musician { min-height: 2.75rem; } }
+/* 橫放的手機高度不夠，影片不固定 */
+@media (max-width: 64rem) and (max-height: 32rem) { .with-player .stage-player, .with-player .stage-player.is-playing { position: static; } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

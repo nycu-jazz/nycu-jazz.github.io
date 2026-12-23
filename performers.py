@@ -1,4 +1,5 @@
 """依節目表中的原始姓名彙整演出紀錄。"""
+import re
 from html import escape
 from pathlib import Path
 from urllib.parse import quote
@@ -18,6 +19,44 @@ def piece_id(program, number, piece):
     return f"piece-{number}"
 
 
+def piece_link(sem, number, piece):
+    """回到當期節目表的那一首；有錄影的直接播放。"""
+    program = sem["program"]
+    playable = piece.get("url") or (piece.get("cue") and sem["videos"])
+    return f"../{sem['code'].lower()}/{'?play=1' if playable else ''}#{piece_id(program, number, piece)}", bool(playable)
+
+
+# 不同學期對同一首曲子的寫法
+SAME_TUNE = {"green dolphin street": "on green dolphin street"}
+
+
+def tune_key(title):
+    key = title.lower().replace("’", "'")
+    return SAME_TUNE.get(key, key)
+
+
+def collect_tunes(semesters):
+    tunes = {}
+    for sem in semesters:
+        for number, piece in enumerate((sem.get("program") or {}).get("pieces", []), 1):
+            if isinstance(piece, str):
+                piece = {"title": piece}
+            names = [entry if isinstance(entry, str) else entry["name"] for entry in piece.get("performers", [])]
+            tune = tunes.setdefault(tune_key(piece["title"]), {"title": piece["title"], "versions": []})
+            tune["versions"].append((sem["code"], *piece_link(sem, number, piece), names))
+    return sorted(tunes.values(), key=lambda tune: re.sub(r"^the ", "", tune["title"].lower()))
+
+
+def tune_item(tune):
+    versions = []
+    for code, url, playable, names in tune["versions"]:
+        mark = '<span class="play-mark" aria-hidden="true"></span><span class="visually-hidden">播放</span>' if playable else ""
+        people = f"<span>{escape('、'.join(names))}</span>" if names else "<span>未註明演出者</span>"
+        versions.append(f'<li data-term="{escape(code)}"><a href="{url}"><b>{escape(code)}</b>{people}{mark}</a></li>')
+    return (f'<li data-title="{escape(tune["title"].lower())}"><h3 class="latin">{escape(tune["title"])}</h3>'
+            f'<ul>{"".join(versions)}</ul></li>')
+
+
 def collect(semesters):
     index = {}
     for sem in semesters:
@@ -30,7 +69,7 @@ def collect(semesters):
                 name = entry if isinstance(entry, str) else entry["name"]
                 instrument = "" if isinstance(entry, str) else entry["instrument"]
                 tracks = index.setdefault(name, {}).setdefault(code, [])
-                tracks.append((piece_id(program, number, piece), piece["title"], instrument))
+                tracks.append((*piece_link(sem, number, piece), piece["title"], instrument))
         # 整場名單不能用來推斷個別曲目的演出者。
         for role, names in sem.get("credits_by_role", {}).items():
             if role not in ("指導", "助教"):
@@ -41,12 +80,12 @@ def collect(semesters):
 
 def name_item(name, terms, code):
     tracks = terms[code]
-    instruments = list(dict.fromkeys(instrument for _, _, instrument in tracks if instrument))
+    instruments = list(dict.fromkeys(instrument for *_, instrument in tracks if instrument))
     detail = "、".join(instruments) or (f"{len(tracks)} 首" if tracks else "")
     others = [other for other in terms if other != code]
     if others:
         detail = "，".join(filter(None, [detail, "也在 " + "、".join(others)]))
-    found = escape("|".join(f"{title}\t{instrument}" for _, title, instrument in tracks))
+    found = escape("|".join(f"{title}\t{instrument}" for *_, title, instrument in tracks))
     return (f'<li data-name="{escape(name.lower())}" data-tracks="{found}"><a href="#{quote(profile_id(name), safe="")}">'
             f'<b>{escape(name)}</b><small>{escape(detail)}</small></a></li>')
 
@@ -62,9 +101,10 @@ def render(semesters):
         for code, tracks in terms.items():
             url = f"../{code.lower()}/"
             songs = []
-            for anchor, title, instrument in tracks:
+            for link_url, playable, title, instrument in tracks:
+                mark = '<span class="play-mark" aria-hidden="true"></span><span class="visually-hidden">播放</span>' if playable else ""
                 part = f"<small>{escape(instrument)}</small>" if instrument else ""
-                songs.append(f'<li><a href="{url}#{escape(anchor)}"><span class="latin">{escape(title)}</span>{part}</a></li>')
+                songs.append(f'<li><a href="{link_url}"><span class="latin">{escape(title)}</span>{part}{mark}</a></li>')
             if not songs:
                 songs.append(f'<li><a href="{url}#credits-h">列在整場名單，未註明曲目</a></li>')
             day = f'<time datetime="{dates[code]}">{dates[code].replace("-", "/")}</time>' if dates[code] else ""
@@ -80,7 +120,7 @@ def render(semesters):
     )
     again = f"<p>演過兩屆以上：</p><ul>{again}</ul>" if again else ""
     with_instruments = [sem["code"] for sem in semesters
-                        if any(t[2] for terms in index.values() for t in terms.get(sem["code"], []))]
+                        if any(t[-1] for terms in index.values() for t in terms.get(sem["code"], []))]
     groups = []
     filters = []
     for code in [sem["code"] for sem in semesters]:
@@ -90,24 +130,37 @@ def render(semesters):
         filters.append(f'<button type="button" data-term="{escape(code)}" aria-pressed="false">{escape(code)}</button>')
         items = "".join(name_item(name, terms, code) for name, terms in members)
         groups.append(f'''<section class="term-group" data-term="{escape(code)}" aria-labelledby="term-{escape(code)}">
-        <h2 id="term-{escape(code)}">{escape(code)} <small>{len(members)} 位</small></h2>
+        <h3 id="term-{escape(code)}">{escape(code)} <small>{len(members)} 位</small></h3>
         <ul class="name-list">{items}</ul>
       </section>''')
+    tunes = collect_tunes(semesters)
     return f"""<div class="wrap roster">
-  <h1>演出者索引</h1>
-  <p>{len(index)} 位同學與客席樂手。選一個名字，看他們在哪一屆演了哪些曲子。</p>
-  <div class="roster-layout">
-    <div id="names">
-      <div class="roster-tools" data-instrument-terms="{escape("、".join(with_instruments))}" hidden>
-        <input type="search" aria-label="搜尋姓名、曲名或樂器" placeholder="姓名、曲名或樂器" autocomplete="off">
-        <div class="term-filter" role="group" aria-label="依學期篩選"><button type="button" data-term="" aria-pressed="true">全部</button>{"".join(filters)}</div>
-        <p role="status"></p>
-      </div>
+  <h1>曲目與演出者</h1>
+  <form class="roster-tools" data-instrument-terms="{escape("、".join(with_instruments))}" role="search" hidden>
+    <input type="search" name="q" aria-label="搜尋曲名、姓名或樂器" placeholder="曲名、姓名或樂器" autocomplete="off">
+    <div class="view-switch" role="group" aria-label="索引">
+      <button type="button" data-view="tunes" aria-pressed="true">曲目 <small>{len(tunes)}</small></button>
+      <button type="button" data-view="people" aria-pressed="false">演出者 <small>{len(index)}</small></button>
+    </div>
+    <div class="term-filter" role="group" aria-label="依學期篩選"><button type="button" data-term="" aria-pressed="true">全部</button>{"".join(filters)}</div>
+    <p role="status"></p>
+  </form>
+  <section id="tunes" aria-labelledby="tunes-h">
+    <h2 id="tunes-h">曲目</h2>
+    <ul class="tune-list">
+{chr(10).join(tune_item(tune) for tune in tunes)}
+    </ul>
+  </section>
+  <section id="people" aria-labelledby="names-h">
+    <h2 id="names-h">演出者</h2>
+    <div class="roster-layout">
+      <div id="names">
       {chr(10).join(groups)}
+      </div>
+      <div class="roster-detail">
+        <div class="roster-hint"><p>選一個名字，演出紀錄會出現在這裡。</p>{again}</div>
+        {chr(10).join(profiles)}
+      </div>
     </div>
-    <div class="roster-detail">
-      <div class="roster-hint"><p>選一個名字，演出紀錄會出現在這裡。</p>{again}</div>
-      {chr(10).join(profiles)}
-    </div>
-  </div>
+  </section>
 </div>"""

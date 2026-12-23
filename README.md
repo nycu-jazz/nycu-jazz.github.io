@@ -29,7 +29,7 @@ python3 -m http.server 8000
 | `photo` | 演出後可參照 115A 填入完整合照 `src`、1200 × 630 分享圖 `share` 和替代文字 `alt`。圖片路徑從專案根目錄起算。完整合照顯示於該學期演出頁，分享圖用於該頁的連結預覽。 |
 | `show` | 有日期時填 `date`（`YYYY-MM-DD`）。可加 `time`（`HH:MM–HH:MM`、台灣時間）、`venue`、`admission` 和供地圖搜尋的 `map_query`。缺少場次日期時可填 `null`。 |
 | `show.tentative` | 時間與地點尚未確認時填 `["time", "venue"]`，網站會在對應欄位及日曆活動標示「暫定」。確認後移除相應欄位，保留原始時間和地點格式。 |
-| `program.pieces` | 可直接填曲名，也可用物件填 `title`、該曲的 `performers`、演出錄影連結 `url` 和時間戳 `cue`（例如 `約 5:50`）。有 `url` 或 `cue` 的曲目可以在學期頁直接播放，錄影會從 `cue` 的時間開始。`performers` 的每筆可填姓名，或用 `{"name": "姓名", "instrument": "口風琴"}` 標註該曲使用的樂器。有確定曲序時，在 `program` 設定 `ordered: true`。 |
+| `program.pieces` | 可直接填曲名，也可用物件填 `title`、該曲的 `performers`、演出錄影連結 `url` 和時間戳 `cue`（例如 `約 5:50`）。有 `url` 或 `cue` 的曲目可以在學期頁直接播放，錄影會從 `cue` 的時間開始。`performers` 的每筆可填姓名，或用 `{"name": "姓名", "instrument": "口風琴"}` 標註該曲使用的樂器。有確定曲序時，在 `program` 設定 `ordered: true`。「曲目與演出者」頁會自動彙整各學期的同一首曲子；若寫法不同（例如少了 On），在 [`performers.py`](performers.py) 的 `SAME_TUNE` 加一筆對應。 |
 | `credits_by_role` | 整場名單以角色分組，例如 `{"鋼琴": ["姓名"], "鼓": ["姓名"]}`。只有人名時可用「演出者」作為欄名。 |
 | `videos` | YouTube 用 `type: "youtube"` 和 `id`，Facebook 用 `type: "facebook"` 和 `url`。每支影片填 `title`，可另外指定 `thumbnail`。整場播放清單以第一首的影片 ID 作為 `id`，並填入清單 ID `list` 和上傳者 `publisher`。 |
 | `sources` | 來源以 `label`、`url`、`publisher` 記錄。曲目表的來源可填在 `program.source`。 |

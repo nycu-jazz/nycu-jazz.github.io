@@ -179,7 +179,7 @@ def page(*, root, path, title, description, body, current="", has_program_viewer
     <nav class="nav" aria-label="主要導覽">
       {nav(f"{home}{slug(featured_term())}/", "課程", "current")}
       {nav(f"{home}#archive", "歷屆演出", "archive")}
-      {nav(f"{home}performers/", "演出者", "performers")}
+      {nav(f"{home}performers/", "索引", "performers")}
       {nav(f"{home}lab/", "Jazz Lab", "lab")}
     </nav>
   </div>
@@ -193,7 +193,7 @@ def page(*, root, path, title, description, body, current="", has_program_viewer
     <nav class="footer-links" aria-label="頁尾導覽">
       <a href="{home}{slug(featured_term())}/">課程</a>
       <a href="{home}#archive">歷屆演出</a>
-      <a href="{home}performers/">演出者</a>
+      <a href="{home}performers/">曲目與演出者</a>
       <a href="{home}lab/">Jazz Lab</a>
       {ext(repository, "GitHub", "ext")}
     </nav>
@@ -348,6 +348,9 @@ def build_home():
     venue = e(show_value(show, "venue") or "地點待公布")
     if query := show.get("map_query"):
         venue = ext(map_url(query), venue, "ext event-map")
+    admission = ""
+    if event["status"] == "scheduled":
+        admission = f'<span>入場：{e(show["admission"])}</span>' if show.get("admission") else "<span>入場方式待公布</span>"
     event_label = "下一場演出" if event["status"] == "scheduled" else "本學期演出"
     program = event.get("program", {}).get("pieces", [])
     primary_url = f"{slug(event)}/"
@@ -392,7 +395,7 @@ def build_home():
     <div class="hero-event">
       <p class="label">{event_label}</p>
       <h2 class="event-title">{e(event["code"])} 爵士期末成果發表</h2>{event_date}
-      <p class="event-details"><strong>{time}</strong>{venue}</p>
+      <p class="event-details"><strong>{time}</strong>{venue}{admission}</p>
       <div class="event-actions"><a class="btn primary" href="{primary_url}">{primary_label} <span aria-hidden="true">→</span></a>{calendar}</div>
     </div>
   </div>
@@ -402,7 +405,10 @@ def build_home():
   <div class="wrap">
     <div class="section-head archive-head">
       <h2 id="archive-h">歷屆演出</h2>
-      <a href="performers/">依演出者或曲名查詢 →</a>
+      <form class="find" action="performers/" role="search">
+        <input type="search" name="q" aria-label="搜尋曲名、姓名或樂器" placeholder="曲名、姓名或樂器" autocomplete="off">
+        <button class="btn" type="submit">搜尋</button>
+      </form>
     </div>
     {latest}
     <ul class="archive">
@@ -508,7 +514,9 @@ def program_list(sem, details=None):
             lineup = f'<p class="piece-performers">{"".join(f"<span>{performer_credit(name)}</span>" for name in names)}'
             lineup += '<span class="piece-note">＋輪流即興</span></p>' if info.get("rotating_improvisers") else "</p>"
         sheets = program_viewer.sheet_buttons(slug, piece["title"]) if details else ""
-        rows.append(f'        <li id="{slug}">{f'<div class="piece-row">{head}{sheets}</div>' if sheets else head}{lineup}</li>')
+        if sheets:
+            head = f'<div class="piece-row">{head}{sheets}</div>'
+        rows.append(f'        <li id="{slug}">{head}{lineup}</li>')
     tag = "ol" if ordered else "ul"
     html = f'<{tag} class="pieces{" ordered" if ordered else ""}" role="list">\n' + "\n".join(rows) + f"\n      </{tag}>"
     if source := program.get("source"):
@@ -687,6 +695,8 @@ def build_semester(index):
         for key, heading in (("time", "演出時間"), ("venue", "地點"), ("admission", "入場"))
         if show.get(key)
     ]
+    if sem["status"] == "scheduled" and not show.get("admission"):
+        facts.append(fact("入場", "方式待公布"))
     facts_html = f'\n      <dl class="concert-facts">{"".join(facts)}</dl>' if facts else ""
     actions = []
     sections = []
@@ -712,7 +722,6 @@ def build_semester(index):
     recorded = has_event_details(sem)
     if not recorded:
         actions.append(ext(syllabus_url(sem), f"{e(sem['code'])} 官方課綱", "btn primary ext"))
-        actions.append(f'<a class="btn" href="{root}#archive">看其他學期的演出</a>')
     actions_html = f'\n      <nav class="concert-actions" aria-label="本頁導覽">{"".join(actions)}</nav>' if actions else ""
     visual = album_collage(program, root, interactive=bool(details_file))
 
@@ -723,13 +732,17 @@ def build_semester(index):
         )
         sections.append(split("資料來源", f'      <ol class="sources">\n{src_html}\n      </ol>', "sources-h"))
 
-    newer = next((term for term in reversed(SEMESTERS[:index]) if has_event_details(term)), None)
-    older = next((term for term in SEMESTERS[index + 1:] if has_event_details(term)), None)
+    # 演出頁只在有演出紀錄的學期之間切換，只有課綱的學期依序走。
+    def listed(term):
+        return not recorded or has_event_details(term)
+    newer = next((term for term in reversed(SEMESTERS[:index]) if listed(term)), None)
+    older = next((term for term in SEMESTERS[index + 1:] if listed(term)), None)
+    unit = "的演出" if recorded else "一學期"
     pager_newer = (
-        f'<a class="newer" href="{root}{slug(newer)}/" rel="next"><small>← 較新一屆</small><b>{e(newer["code"])}</b></a>' if newer else ""
+        f'<a class="newer" href="{root}{slug(newer)}/" rel="next"><small>← 較新{unit}</small><b>{e(newer["code"])}</b></a>' if newer else ""
     )
     pager_older = (
-        f'<a class="older" href="{root}{slug(older)}/" rel="prev"><small>較早一屆 →</small><b>{e(older["code"])}</b></a>' if older else ""
+        f'<a class="older" href="{root}{slug(older)}/" rel="prev"><small>較早{unit} →</small><b>{e(older["code"])}</b></a>' if older else ""
     )
 
     info = course_info(sem)
@@ -778,9 +791,10 @@ def build_semester(index):
     return page(
         root=root,
         path=f"/{slug(sem)}/",
-        title=f"{sem['code']} {SITE['course_zh']}｜{SITE['name']}" if course_page else f"{sem['code']} 期末演出｜{SITE['name']}",
+        title=f"{sem['code']} {SITE['course_zh']}｜{SITE['name']}" if course_page else f"{sem['code']} {'期末演出' if recorded else '課程紀錄'}｜{SITE['name']}",
         description=f"陽明交大「{SITE['course_zh']}」{term_name(sem)}（{sem['code']}）" + (
-            "選課準備、評分方式、課程進度與期末成果發表。" if course_page else "期末成果發表。"
+            "選課準備、評分方式、課程進度與期末成果發表。" if course_page
+            else "期末成果發表。" if recorded else "的課程紀錄，目前只留下課綱。"
         ),
         body=body,
         current="current" if sem["code"] == featured_term()["code"] else "archive",
@@ -795,7 +809,7 @@ def build_404():
     <p class="lost-code" aria-hidden="true">404</p>
     <h1>找不到這個頁面</h1>
     <p>網址可能打錯了，或頁面已經搬走。從這裡繼續：</p>
-    <div class="actions"><a class="btn primary" href="/">回首頁</a><a class="btn" href="/#archive">歷屆演出</a><a class="btn" href="/performers/">找演出者</a><a class="btn" href="/lab/">Jazz Lab</a></div>
+    <div class="actions"><a class="btn primary" href="/">回首頁</a><a class="btn" href="/#archive">歷屆演出</a><a class="btn" href="/performers/">找曲目或演出者</a><a class="btn" href="/lab/">Jazz Lab</a></div>
   </div>
 </section>"""
     return page(root="/", path="/404.html", title="找不到頁面｜NYCU Jazz", description="找不到這個頁面。", body=body)
@@ -855,8 +869,8 @@ def main():
     for i, semester in enumerate(SEMESTERS):
         out[f"{slug(semester)}/index.html"] = build_semester(i)
     out["performers/index.html"] = page(
-        root="../", path="/performers/", title=f"演出者索引｜{SITE['name']}",
-        description="依姓名、曲名或樂器查詢陽明交大爵士課程歷屆演出。", body=performers.render(SEMESTERS), current="performers",
+        root="../", path="/performers/", title=f"曲目與演出者｜{SITE['name']}",
+        description="依曲名、姓名或樂器查詢陽明交大爵士課程歷屆演出。", body=performers.render(SEMESTERS), current="performers",
     )
     out["lab/index.html"] = lab_page(
         path="/lab/", title="Jazz Lab", body=lab_pages.home(LAB, ext),

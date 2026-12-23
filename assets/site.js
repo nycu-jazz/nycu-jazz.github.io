@@ -81,7 +81,10 @@
       // 播放器不在畫面上時才捲動，不打斷正在看曲目的人。
       const box = screen.getBoundingClientRect();
       const top = document.querySelector(".site-header").offsetHeight;
-      if (box.top < top - 1 || box.bottom > innerHeight) screen.scrollIntoView({ block: "start" });
+      if (piece && getComputedStyle(stage).position === "sticky" && matchMedia("(max-width: 52rem)").matches) {
+        // 影片固定在上方，正在播放的曲目接在它下面
+        scrollBy({ top: piece.getBoundingClientRect().top - top - stage.offsetHeight - 8 });
+      } else if (box.top < top - 1 || box.bottom > innerHeight) screen.scrollIntoView({ block: "start" });
     }
     const cardSource = (card) => ({ youtube: card.dataset.yt, list: card.dataset.list, facebook: card.href, title: card.dataset.title });
     for (const card of cards) {
@@ -102,6 +105,12 @@
         if (piece.dataset.start && !piece.dataset.video) delete source.list;
         play(source, piece, piece);
       });
+    }
+    // 從索引點「播放」過來
+    if (new URLSearchParams(location.search).has("play")) {
+      const wanted = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      history.replaceState(null, "", location.pathname + location.hash);
+      wanted?.querySelector("[data-piece]")?.click();
     }
   }
 
@@ -189,7 +198,11 @@
 const nameTools = document.querySelector(".roster-tools");
 if (nameTools) {
   const search = nameTools.querySelector("input");
+  const status = nameTools.querySelector('[role="status"]');
   const buttons = [...nameTools.querySelectorAll("[data-term]")];
+  const views = [...nameTools.querySelectorAll("[data-view]")];
+  const sections = { tunes: document.querySelector("#tunes"), people: document.querySelector("#people") };
+  const tunes = [...sections.tunes.querySelectorAll(".tune-list > li")].map((item) => ({ item, versions: [...item.querySelectorAll("li")] }));
   const groups = [...document.querySelectorAll(".term-group")].map((group) => ({
     group,
     term: group.dataset.term,
@@ -199,22 +212,36 @@ if (nameTools) {
         tracks: item.dataset.tracks.split("|").filter(Boolean).map((track) => track.split("\t")) };
     }),
   }));
-  const status = nameTools.querySelector('[role="status"]');
+  const params = new URLSearchParams(location.search);
   let term = "";
+  let view = params.get("view") === "people" || location.hash.startsWith("#p-") || location.hash === "#names" ? "people" : "tunes";
+  search.value = params.get("q") || "";
   nameTools.hidden = false;
 
+  // 直引號也找得到彎引號的曲名，é 打成 e 也可以
+  const plain = (text) => text.toLowerCase().replaceAll("’", "'").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
   const filter = () => {
-    // 直引號也找得到彎引號的曲名
-    const plain = (text) => text.toLowerCase().replaceAll("’", "'");
     const query = plain(search.value.trim());
+    let tuneCount = 0;
+    for (const { item, versions } of tunes) {
+      let shown = 0;
+      for (const version of versions) {
+        version.hidden = Boolean(term) && version.dataset.term !== term;
+        if (!version.hidden) shown += 1;
+      }
+      item.hidden = !shown || !plain(item.dataset.title).includes(query);
+      if (!item.hidden) tuneCount += 1;
+    }
     const people = new Set();
     let byInstrument = false;
     for (const { group, term: code, items } of groups) {
       let shown = 0;
       for (const { item, detail, text, name, person, tracks } of items) {
         // 不是靠姓名找到的，就列出符合的曲子，看得出為什麼出現
-        const hits = !query || plain(name).includes(query) ? [] : tracks.filter((track) => track.some((part) => plain(part).includes(query)));
-        const match = (!term || term === code) && (!query || plain(name).includes(query) || hits.length > 0);
+        const byName = plain(name).includes(query);
+        const hits = byName ? [] : tracks.filter((track) => track.some((part) => plain(part).includes(query)));
+        const match = (!term || term === code) && (byName || hits.length > 0);
         item.hidden = !match;
         detail.textContent = match && hits.length ? hits.map(([title, instrument]) => title + (instrument ? `・${instrument}` : "")).join("、") : text;
         if (!match) continue;
@@ -223,12 +250,17 @@ if (nameTools) {
         if (hits.some(([, instrument]) => plain(instrument).includes(query))) byInstrument = true;
       }
       group.hidden = !shown;
-      group.querySelector("h2 small").textContent = `${shown} 位`;
+      group.querySelector("h3 small").textContent = `${shown} 位`;
     }
-    const count = people.size;
+    // 搜尋時兩種結果都列出來，沒搜尋時一次看一種
+    sections.tunes.hidden = query ? !tuneCount : view !== "tunes";
+    sections.people.hidden = query ? !people.size : view !== "people";
+    nameTools.classList.toggle("is-searching", Boolean(query));
     for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.term === term));
-    if (!query && !term) status.textContent = "";
-    else if (count) status.textContent = `找到 ${count} 位${byInstrument ? `。只有 ${nameTools.dataset.instrumentTerms} 的節目單記了每首的樂器。` : ""}`;
+    for (const button of views) button.setAttribute("aria-pressed", String(button.dataset.view === view));
+    const counts = [tuneCount && `${tuneCount} 首曲目`, people.size && `${people.size} 位演出者`].filter(Boolean);
+    if (!query) status.textContent = "";
+    else if (counts.length) status.textContent = `找到 ${counts.join("、")}${byInstrument ? `。只有 ${nameTools.dataset.instrumentTerms} 的節目單記了每首的樂器。` : ""}`;
     else {
       const reset = document.createElement("button");
       reset.type = "button";
@@ -237,14 +269,25 @@ if (nameTools) {
       reset.addEventListener("click", () => {
         search.value = "";
         term = "";
-        filter();
+        update();
         search.focus();
       });
-      status.replaceChildren("沒有符合的演出者。試試只輸入姓氏，或換個學期。", reset);
+      status.replaceChildren(`找不到「${search.value.trim()}」${term ? `，目前只看 ${term}` : ""}。試試曲名的一個字，或只輸入姓氏。`, reset);
     }
   };
-  search.addEventListener("input", filter);
-  for (const button of buttons) button.addEventListener("click", () => { term = button.dataset.term; filter(); });
+  // 網址跟著條件變，搜尋結果可以分享，也能用上一頁回來
+  const update = () => {
+    filter();
+    const next = new URLSearchParams();
+    if (search.value.trim()) next.set("q", search.value.trim());
+    if (view === "people") next.set("view", view);
+    const text = next.toString();
+    history.replaceState(null, "", location.pathname + (text ? `?${text}` : "") + location.hash);
+  };
+  search.addEventListener("input", update);
+  nameTools.addEventListener("submit", (event) => { event.preventDefault(); search.blur(); });
+  for (const button of buttons) button.addEventListener("click", () => { term = button.dataset.term; update(); });
+  for (const button of views) button.addEventListener("click", () => { view = button.dataset.view; update(); });
   filter();
 
   const mark = () => {
@@ -255,6 +298,7 @@ if (nameTools) {
   };
   addEventListener("hashchange", mark);
   mark();
+  if (location.hash && view === "people") document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   // 寬螢幕的紀錄就在列表旁邊，換人時列表留在原處。
   document.querySelector("#names").addEventListener("click", (event) => {
     const link = event.target.closest(".name-list a");
@@ -264,4 +308,27 @@ if (nameTools) {
     location.hash = link.hash;
     scrollTo({ top: y, behavior: "instant" });
   });
+}
+
+// 手機上每首的編制先收成一行，曲目才看得完。桌機與沒有 JavaScript 時直接列出全部。
+const lineups = document.querySelectorAll(".piece-row + .piece-performers");
+if (lineups.length && matchMedia("(max-width: 43rem)").matches) {
+  for (const lineup of lineups) {
+    const names = [...lineup.querySelectorAll(".musician")].map((link) => link.textContent);
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "lineup-toggle";
+    const count = document.createElement("b");
+    count.textContent = `${names.length} 人`;
+    const list = document.createElement("span");
+    list.textContent = names.join("、");
+    toggle.append(count, list);
+    toggle.setAttribute("aria-expanded", "false");
+    lineup.hidden = true;
+    toggle.addEventListener("click", () => {
+      lineup.hidden = !lineup.hidden;
+      toggle.setAttribute("aria-expanded", String(!lineup.hidden));
+    });
+    lineup.before(toggle);
+  }
 }
