@@ -125,11 +125,17 @@ function showQuestion() {
     }),
   );
 
-  const chord4 = chordPcs(rootPc, rule.quality);
+  // 五度音可能隨音階改變，例如屬七和弦配 Altered 時沒有完全五度。
+  const degrees = QUALITIES[rule.quality].degrees;
+  const halfDiminished = rule.quality === "m7b5";
+  const tones = (halfDiminished ? [1, 3, 5, 7] : [1, 3, 7]).map((k) => mod12(rootPc + degrees[k][0]));
+  $("[data-q-hint]").textContent = halfDiminished
+    ? "半減七和弦保留降五度音，延伸音隨音階改變。"
+    : "先看和弦音。五度音和延伸音隨音階改變。";
   keyboard.mark({
-    chord: chord4,
+    chord: tones,
     root: rootPc,
-    labels: Object.fromEntries(chord4.map((pc) => [pc, degreeLabel(rootPc, rule.quality, pc)])),
+    labels: Object.fromEntries(tones.map((pc) => [pc, degreeLabel(rootPc, rule.quality, pc)])),
   });
   updateScore();
 }
@@ -137,6 +143,7 @@ function showQuestion() {
 function answer(id, button) {
   if (quiz.answered) return;
   quiz.answered = true;
+  $("[data-q-hint]").textContent = "";
   const { rule, rootPc } = quiz.q;
   const exact = id === rule.answer;
   const okay = exact || (rule.also || []).includes(id);

@@ -52,6 +52,7 @@ const ui = {
   latencyOut: $("[data-r-latency-out]"),
   start: $("[data-r-start]"),
   demo: $("[data-r-demo]"),
+  slow: $("[data-r-slow-restart]"),
   view: $("[data-r-view]"),
   svg: $("[data-r-svg]"),
   banner: $("[data-r-banner]"),
@@ -124,7 +125,29 @@ function activeLanes() {
   return pattern.presets.find((x) => x.id === presetId).lanes;
 }
 
+function describeLane(cells) {
+  if (cells.length === pattern.bars * pattern.grid) return "兩小節的每一拍和後半拍都要打。";
+  const bars = [];
+  for (let bar = 0; bar < pattern.bars; bar++) {
+    const beats = cells.filter((cell) => Math.floor(cell / pattern.grid) === bar)
+      .map((cell) => `第 ${Math.floor(cell % pattern.grid / 2) + 1} 拍${cell % 2 ? "後半" : ""}`);
+    bars.push(`第 ${bar + 1} 小節${beats.length ? beats.join("、") : "休息"}`);
+  }
+  return bars.join("；") + "。";
+}
+
 function updatePatternText() {
+  const lanes = activeLanes();
+  const lines = LANES.map((lane) => {
+    const line = document.createElement("p");
+    const name = document.createElement("b");
+    name.textContent = LANE_NAME[lane];
+    line.append(name, " ", describeLane(lanes[lane]));
+    return line;
+  });
+  $("[data-r-text]").replaceChildren(...lines);
+  // 收合的 details 在部分瀏覽器不會提供 aria-describedby 的內容。
+  $("#pattern-transcript").textContent = lines.map((line) => line.textContent).join(" ");
   const preset = pattern.presets.find((x) => x.id === presetId);
   $("[data-r-name]").textContent = preset?.name ?? "自訂節奏";
   $("[data-r-desc]").textContent = preset
@@ -258,21 +281,24 @@ function drawScore(notes, bars, lanesForPlayer, preview = false) {
     }
   }
 
-  // 記譜：上聲部是 hi-hat + cross-stick（符桿朝上、共用），下聲部是大鼓（符桿朝下）
-  const stems = el("g", { class: "stems" }, scroller);
-  const lenOf = new Map(); // "bar:voice:cell" → 幾個八分音符長
-  for (let bar = 0; bar < bars; bar++) {
-    for (const voice of ["up", "down"]) {
-      const inBar = notes.filter((n) => n.bar === bar && (voice === "down") === (n.lane === "kick"));
+  // 同一人打的 Hi-hat 和 Cross-stick 可共用符桿。分工時各自計算時值、符槓與休止符。
+  const split = lanesForPlayer.includes("hihat") !== lanesForPlayer.includes("cross");
+  const voices = split ? [["hihat"], ["cross"], ["kick"]] : [["hihat", "cross"], ["kick"]];
+  for (const lanes of voices) {
+    const lane = lanes[0];
+    const owner = lanesForPlayer.includes(lane) ? "is-player" : "is-auto";
+    const stems = el("g", { class: `stems lane-${lane} ${owner}` }, scroller);
+    for (let bar = 0; bar < bars; bar++) {
+      const inBar = notes.filter((n) => n.bar === bar && lanes.includes(n.lane));
       const events = voiceEvents(inBar.map((n) => n.cell));
-      drawVoice(stems, bar, voice, events, inBar);
-      for (const ev of events) if (ev.type === "note") lenOf.set(`${bar}:${voice}:${ev.cell}`, ev.len);
+      drawVoice(stems, bar, lane, events, inBar);
+      for (const note of inBar) note.len = events.find((ev) => ev.cell === note.cell).len;
     }
   }
 
   for (const n of notes) {
     const x = xOf(n.beat);
-    const len = lenOf.get(`${n.bar}:${n.lane === "kick" ? "down" : "up"}:${n.cell}`) ?? 1;
+    const len = n.len;
     const g = el("g", { class: `note lane-${n.lane}${lanesForPlayer.includes(n.lane) ? " is-player" : " is-auto"}` }, scroller);
     const y = Y[n.lane];
     if (n.lane === "hihat") {
@@ -282,6 +308,9 @@ function drawScore(notes, bars, lanesForPlayer, preview = false) {
       if (n.lane === "cross") el("circle", { cx: x, cy: y, r: 8.5, class: "ring" }, g);
     }
     if (len === 3) el("circle", { cx: x + (n.lane === "cross" ? 12 : 9), cy: y - 1, r: 1.8, class: "dot" }, g);
+    if (lanesForPlayer.includes(n.lane)) {
+      el("circle", { cx: x, cy: y, r: 10, class: "next-outline" }, g);
+    }
     n.el = g;
   }
 
@@ -342,16 +371,19 @@ function restsBetween(events, from, to) {
 }
 
 function drawVoice(parent, bar, voice, events, inBar) {
-  const up = voice === "up";
+  // 分開記譜時，Cross-stick 的符桿接在外圈，符槓比 Hi-hat 低。
+  const up = voice !== "kick";
+  const dx = voice === "cross" ? 8.5 : up ? 5 : -5;
+  const end = voice === "cross" ? 29 : up ? BEAM_Y : KICK_STEM_END;
   const xAt = (cell) => xOf(bar * 4 + cell / 2);
-  for (const ev of events) if (ev.type === "rest") drawRest(parent, bar, ev, up);
+  for (const ev of events) if (ev.type === "rest") drawRest(parent, bar, ev, voice);
 
   const noteEvents = events.filter((ev) => ev.type === "note");
   for (const ev of noteEvents) {
     const x = xAt(ev.cell);
     const ys = inBar.filter((n) => n.cell === ev.cell).map((n) => Y[n.lane]);
-    if (up) el("line", { x1: x + 5, x2: x + 5, y1: Math.max(...ys) - 2, y2: BEAM_Y }, parent);
-    else el("line", { x1: x - 5, x2: x - 5, y1: Math.min(...ys) + 2, y2: KICK_STEM_END }, parent);
+    const y = voice === "cross" ? Y.cross : up ? Math.max(...ys) - 2 : Y.kick + 2;
+    el("line", { x1: x + dx, x2: x + dx, y1: y, y2: end }, parent);
   }
 
   // 八分音符：同一個半小節裡相鄰的用符槓連起來，單獨一個就加符尾
@@ -366,26 +398,27 @@ function drawVoice(parent, bar, voice, events, inBar) {
     const x0 = xAt(r[0].cell);
     const x1 = xAt(r.at(-1).cell);
     if (r.length > 1) {
-      el("rect", { x: up ? x0 + 4.25 : x0 - 5.75, y: up ? BEAM_Y : KICK_STEM_END - 4.5, width: x1 - x0 + 1.5, height: 4.5, class: "beam" }, parent);
+      el("rect", { x: x0 + dx - .75, y: up ? end : end - 4.5, width: x1 - x0 + 1.5, height: 4.5, class: "beam" }, parent);
     } else {
-      el("path", { d: up ? `M${x0 + 5} ${BEAM_Y} q 3 8 10 13` : `M${x0 - 5} ${KICK_STEM_END} q 3 -8 10 -13`, class: "flag" }, parent);
+      el("path", { d: `M${x0 + dx} ${end} q 3 ${up ? 8 : -8} 10 ${up ? 13 : -13}`, class: "flag" }, parent);
     }
   }
 }
 
 /** 休止符：上聲部畫在譜的上半，大鼓的畫在下半 */
-function drawRest(parent, bar, ev, up) {
+function drawRest(parent, bar, ev, voice) {
+  const up = voice !== "kick";
   if (ev.len >= 4) {
     // 全休止符掛在線下，二分休止符坐在線上
     const cx = xOf(bar * 4 + (ev.cell + ev.len / 2) / 2);
-    const y = ev.len === 8
+    const y = voice === "cross" ? 64 : ev.len === 8
       ? (up ? STAFF_TOP : STAFF_TOP + 3 * STAFF_GAP)
       : (up ? STAFF_TOP + STAFF_GAP - 5 : STAFF_TOP + 4 * STAFF_GAP - 5);
     el("rect", { x: cx - 5.5, y, width: 11, height: 5, class: "rest" }, parent);
     return;
   }
   const x = xOf(bar * 4 + ev.cell / 2);
-  const yc = up ? 50 : 80;
+  const yc = Y[voice];
   if (ev.len === 2) {
     el("path", { d: `M${x - 1} ${yc - 11} L${x + 4} ${yc - 5} L${x - 1} ${yc + 1} L${x + 4} ${yc + 6} Q${x - 4} ${yc + 4} ${x + 1} ${yc + 12}`, class: "rest-line" }, parent);
   } else {
@@ -472,7 +505,7 @@ function start({ demo = false } = {}) {
   run.raf = requestAnimationFrame(frame);
   setRunning(true);
   ui.start.focus({ preventScroll: true });
-  ui.banner.textContent = "預備四拍";
+  ui.banner.textContent = "預備四拍 · 停止後可改節奏、按鍵與播放設定";
   if (demo) Object.values(ui.pads).forEach((pad) => pad.classList.remove("active"));
   updateLive();
   $(".instrument").scrollIntoView({ block: "nearest", behavior: "instant" });
@@ -552,6 +585,11 @@ function mark(n, grade) {
   n.judged = grade;
   n.el.classList.remove("is-next");
   n.el.classList.add(`is-${grade}`);
+  const x = xOf(n.beat);
+  const y = Y[n.lane];
+  el("circle", { cx: x, cy: y, r: 9, class: "verdict" }, n.el);
+  const symbol = el("text", { x, y: y + 5, class: "verdict-symbol" }, n.el);
+  symbol.textContent = { perfect: "✓", good: "○", miss: "×" }[grade];
 }
 
 /** 玩家打了一下。ts 是事件的 performance.now() 時間。 */
@@ -720,7 +758,10 @@ function setRunning(on) {
   $(".drums").classList.toggle("running", on);
   ui.start.textContent = on ? "停止" : "開始";
   ui.start.classList.toggle("primary", !on);
-  ui.demo.disabled = on;
+  ui.demo.hidden = on;
+  ui.slow.hidden = !on;
+  ui.slow.disabled = +ui.tempo.value <= +ui.tempo.min;
+  ui.slow.textContent = ui.slow.disabled ? "已是最低速" : "降速重來";
   const keyButtons = document.querySelectorAll("[data-rebind], [data-rebind-reset]");
   const editorButtons = ui.editor.querySelectorAll("button");
   syncOutputs();
@@ -738,7 +779,9 @@ function idle() {
   drawScore(expand(+ui.length.value), +ui.length.value, lanes, true);
   ui.error.textContent = "";
   ui.combo.textContent = "";
-  ui.live.textContent = "亮色音符由你打，其他聲部由電腦打。";
+  ui.live.textContent = !lanes.length ? "先在「我打」勾選要練的聲部。"
+    : lanes.length === LANES.length ? "三個聲部都由你打。"
+    : "你打金色音符，電腦打灰色音符。";
   for (const lane of LANES) ui.pads[lane].classList.toggle("active", lanes.includes(lane));
 }
 
@@ -1078,6 +1121,13 @@ ui.share.addEventListener("click", async () => {
 
 ui.start.addEventListener("click", () => (run ? stop() : start()));
 ui.demo.addEventListener("click", () => start({ demo: true }));
+ui.slow.addEventListener("click", () => {
+  if (!run) return;
+  const demo = run.demo;
+  ui.tempo.value = Math.max(+ui.tempo.min, +ui.tempo.value - 10);
+  save();
+  start({ demo });
+});
 ui.slower.addEventListener("click", () => { ui.tempo.stepDown(); save(); });
 ui.faster.addEventListener("click", () => { ui.tempo.stepUp(); save(); });
 ui.tempo.addEventListener("input", save);

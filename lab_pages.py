@@ -15,11 +15,11 @@ def diagram(slug, lab):
                 if i not in lanes[lane]:
                     shapes.append(f'<circle cx="{x}" cy="{y}" r="2" fill="var(--muted)"/>')
                 elif j == 0:
-                    shapes.append(f'<path d="M{x-4} 13l8 8m0-8l-8 8" stroke="currentColor" stroke-width="2"/>')
+                    shapes.append(f'<path d="M{x-4} 13l8 8m0-8l-8 8" stroke="var(--muted)" stroke-width="2"/>')
                 elif j == 1:
                     shapes.append(f'<circle cx="{x}" cy="{y}" r="7"/>')
                 else:
-                    shapes.append(f'<rect x="{x-5}" y="{y-5}" width="10" height="10" fill="var(--ivory)"/>')
+                    shapes.append(f'<rect x="{x-5}" y="{y-5}" width="10" height="10" fill="var(--muted)"/>')
         shapes.append('<path d="M162 0v86" stroke="currentColor"/>')
         width = 324
     else:
@@ -30,16 +30,31 @@ def diagram(slug, lab):
             if i in (1, 2, 4, 5, 6):
                 shapes.append(f'<rect x="{x-6}" y="5" width="11" height="45" fill="var(--ebony)"/>')
             if slug == "scales":
-                shapes.append(f'<circle cx="{x+8}" cy="68" r="4" fill="var(--brass-deep)"/>')
+                fill = "var(--brass-deep)" if i in (0, 2, 4, 6, 7) else "none"
+                shapes.append(f'<circle cx="{x+8}" cy="68" r="3" stroke="var(--brass-deep)" stroke-width="1.5" fill="{fill}"/>')
         width = 144
     return f'<svg class="lab-diagram" viewBox="0 0 {width} 86" fill="currentColor" aria-hidden="true">{"".join(shapes)}</svg>'
+
+
+def preview(slug, lab):
+    if slug == "rhythm":
+        pattern = lab["rhythms"][0]
+        counts = "".join(f"<span>{n}</span>" for n in (1, "+", 2, "+", 3, "+", 4, "+") * 2)
+        return f"""<span class="beat-preview" aria-hidden="true">
+          <span>{e(pattern["presets"][0]["name"])}</span>
+          <span class="beat-counts">{counts}</span>
+          <span class="beat-names"><span>Hi-hat</span><span>Cross-stick</span><span>大鼓</span></span>
+          {diagram(slug, lab)}
+        </span>"""
+    caption = "C Ionian" if slug == "scales" else "E、B"
+    return f'<span class="key-preview" aria-hidden="true"><span>Cmaj7 <span>{caption}</span></span>{diagram(slug, lab)}</span>'
 
 
 def practice(card, lab, root=""):
     slug = card["slug"]
     state = "完成" if slug == "rhythm" else "試用版"
     return f"""<a class="practice {slug}" href="{root}{e(slug)}/">
-      {diagram(slug, lab)}
+      {diagram(slug, lab) if root else preview(slug, lab)}
       <span class="practice-copy"><span class="practice-state">{state}</span>
         <strong>{e(card["title"])}</strong>{e(card["desc"])}</span>
       <span class="practice-arrow" aria-hidden="true">→</span>
@@ -171,6 +186,7 @@ def rhythm():
       <div class="lab-actions">
         <button class="btn primary" type="button" data-r-start>開始</button>
         <button class="btn" type="button" data-r-demo>聽示範</button>
+        <button class="btn" type="button" data-r-slow-restart hidden>降速重來</button>
         <div class="tempo-stepper" role="group" aria-label="速度">
           <input type="range" min="50" max="160" step="2" value="80" data-r-tempo aria-label="速度 BPM">
           <button class="btn" type="button" data-r-slower aria-label="減慢 2 BPM">−</button>
@@ -181,7 +197,8 @@ def rhythm():
       <p class="drum-banner" data-r-banner>預備四拍，音符碰到金線時<span class="key-help">按鍵或點鼓墊</span><span class="tap-help">點鼓墊</span>。</p>
     </div>
     <p class="notice" data-r-error role="alert"></p>
-    <div class="drum-view" data-r-view>
+    <div class="drum-view" data-r-view role="group" aria-label="兩小節鼓譜" aria-describedby="pattern-transcript">
+      <p id="pattern-transcript" hidden></p>
       <svg class="drum-score" data-r-svg aria-hidden="true"></svg>
       <div class="drum-status">
         <p data-r-live></p><p class="drum-combo" data-r-combo></p>
@@ -203,7 +220,9 @@ def rhythm():
     </div>
   </details>
   <div class="rhythm-info">
-    <div><h2 data-r-name></h2><p data-r-desc></p></div>
+    <div><h2 data-r-name></h2><p data-r-desc></p>
+      <details class="pattern-text"><summary>看文字鼓譜</summary><div data-r-text></div></details>
+    </div>
     <section class="lab-input">
       <h2>裝置設定</h2>
       <details class="keymap">
@@ -233,13 +252,18 @@ def rhythm():
 
 def piano(legend, jam=False):
     tip = '<p class="lab-note jam-only" data-jam-tip></p>' if jam else ""
+    midi_tip = "" if jam else '<p class="lab-note midi-tip">用 MIDI 鍵盤彈和弦，放開就會自動檢查。</p>'
     return f"""<div class="piano">
-    <div class="lab-kb" data-keyboard></div>
     <div class="kb-nav" hidden>
       <button class="btn" data-shift="-1" aria-label="往低音移一個八度">←</button>
-      <input type="range" min="0" value="0" aria-label="鍵盤顯示範圍" data-kb-range>
+      <div class="kb-map">
+        <div class="mini-keys" aria-hidden="true"></div>
+        <input type="range" min="0" value="0" step="1" aria-label="移動鍵盤顯示範圍" data-kb-range>
+      </div>
       <button class="btn" data-shift="1" aria-label="往高音移一個八度">→</button>
+      <button class="btn" data-kb-zoom>看全部</button>
     </div>
+    <div class="lab-kb" data-keyboard></div>
     <p class="kb-legend">{legend}</p>
     {tip}
   </div>
@@ -249,13 +273,14 @@ def piano(legend, jam=False):
       <p>用 A 到 ' 彈白鍵，W E T Y U O P 彈黑鍵。按 Z 降低八度，X 升高八度。也可以用方向鍵選音，按 Enter 彈奏。</p>
     </details>
     <button class="btn" type="button" data-midi-connect>連接 MIDI 鍵盤</button>
+    {midi_tip}
     <p class="notice" data-midi-status role="status"></p>
   </div>"""
 
 
 def scales():
     legend = """<span class="hint-legend"><b class="jam-only">提示</b>
-        <span><i></i>和弦音</span><span><i class="scale"></i>音階音</span></span>
+        <span><i></i>和弦音</span><span data-scale-hint><i class="scale"></i>音階音</span></span>
       <span class="jam-only played-legend"><b>你彈的音</b>
         <span><i></i>和弦音</span><span><i class="scale"></i>音階音</span><span><i class="out">×</i>音階外</span></span>"""
     return f"""<div class="wrap lab-stage scales">
@@ -272,6 +297,7 @@ def scales():
         <div class="choices" data-q-options></div>
       </div>
     </div>
+    <p class="lab-note" data-q-hint></p>
     <p class="lab-feedback" data-q-feedback role="status"></p>
     <div class="lab-actions">
       <span class="lab-score" data-q-score></span>
@@ -331,7 +357,7 @@ def voicing():
         <p class="lab-score" data-p-score></p>
       </div>
       <div>
-        <p class="lab-note">點琴鍵選音，再點一次取消。用 MIDI 鍵盤彈和弦，放開就會自動檢查。</p>
+        <p class="lab-note">點琴鍵選音，再點一次取消。</p>
         <p data-p-selected></p>
         <div class="lab-actions">
           <button class="btn primary" type="button" data-p-check>檢查</button>

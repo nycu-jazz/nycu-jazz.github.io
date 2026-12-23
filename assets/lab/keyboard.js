@@ -24,9 +24,13 @@ export class Keyboard {
     const board = document.createElement("div");
     board.className = "kb";
     board.style.setProperty("--whites", whites.length);
+    board.style.setProperty("--rows", (this.high - this.low) / 12);
     board.setAttribute("role", "group");
     board.setAttribute("aria-label", "鋼琴鍵盤");
 
+    const nav = this.el.previousElementSibling;
+    const mini = nav.querySelector(".mini-keys");
+    const dots = new Map();
     let wi = 0;
     for (let m = this.low; m <= this.high; m++) {
       const black = BLACK.has(mod12(m));
@@ -36,14 +40,18 @@ export class Keyboard {
       key.dataset.midi = m;
       key.setAttribute("aria-label", midiName(m));
       key.tabIndex = m === 60 ? 0 : -1;
-      if (black) {
-        key.style.left = `${wi * w}%`;
-        key.style.width = `max(var(--black-min), ${w * 0.6}%)`;
-      } else {
-        key.style.left = `${wi * w}%`;
-        key.style.width = `${w}%`;
-        wi++;
-      }
+      const octave = Math.floor((m - this.low) / 12);
+      key.style.setProperty("--index", wi);
+      key.style.setProperty("--octave", octave);
+      key.style.setProperty("--column", wi % 7);
+      if (octave >= (this.high - this.low) / 12 - 1) key.classList.add("last-octave");
+      const mark = document.createElement("i");
+      mark.className = black ? "mini-black" : "mini-white";
+      mark.style.left = wi * w + "%";
+      mark.style.width = (black ? w * .6 : w) + "%";
+      mini.append(mark);
+      dots.set(m, mark);
+      if (!black) wi++;
       key.innerHTML = `<span class="kb-label"></span><span class="kb-dot"></span>`;
       if (mod12(m) === 0) key.insertAdjacentHTML("beforeend", `<span class="kb-c">${midiName(m)}</span>`);
       this.keys.set(m, key);
@@ -95,26 +103,105 @@ export class Keyboard {
 
     this.el.replaceChildren(board);
     this.board = board;
-    const nav = this.el.nextElementSibling;
+    // 縮圖跟琴鍵共用音位，不複製可聚焦的按鈕。
+    const updateMap = new MutationObserver((records) => {
+      for (const key of new Set(records.map((r) => r.target))) {
+        const dot = dots.get(+key.dataset.midi);
+        if (!dot) continue;
+        const classes = key.classList;
+        const kind = key.dataset.grade || ["hand-R", "hand-L", "is-sel", "is-chord", "is-scale", "is-root"]
+          .find((name) => classes.contains(name));
+        if (kind) dot.dataset.mark = kind;
+        else delete dot.dataset.mark;
+      }
+    });
+    updateMap.observe(board, { subtree: true, attributeFilter: ["class", "data-grade"] });
+    this.bindView(nav, whites);
+  }
+
+  bindView(nav, whites) {
+    const board = this.board;
     const range = nav.querySelector("[data-kb-range]");
+    const zoom = nav.querySelector("[data-kb-zoom]");
+    const arrows = nav.querySelectorAll("[data-shift]");
+    const mini = nav.querySelector(".mini-keys");
+    const count = whites.length;
     const sync = () => {
-      const max = this.el.scrollWidth - this.el.clientWidth;
-      nav.hidden = max <= 1;
-      range.max = max;
-      range.value = this.el.scrollLeft;
-      range.setAttribute("aria-valuetext", Math.round(100 * range.value / (max || 1)) + "%");
+      const all = board.classList.contains("folded");
+      const width = board.offsetWidth;
+      if (!width) return;
+      const visible = all ? 1 : Math.min(1, this.el.clientWidth / width);
+      const left = Math.max(0, Math.min(1 - visible, this.el.scrollLeft / width));
+      mini.style.setProperty("--left", 100 * left + "%");
+      mini.style.setProperty("--visible", 100 * visible + "%");
+      range.max = Math.ceil(count * (1 - visible));
+      range.value = Math.round(count * left);
+      const start = whites[Math.round(count * left)] ?? this.low;
+      const end = whites[Math.min(count - 1, Math.round(count * (left + visible)) - 1)];
+      range.setAttribute("aria-valuetext", `${midiName(start)} 到 ${midiName(end)}`);
     };
-    range.addEventListener("input", () => { this.el.scrollLeft = +range.value; });
-    for (const button of nav.querySelectorAll("[data-shift]")) {
-      button.addEventListener("click", () => {
-        this.el.scrollLeft += +button.dataset.shift * 7 * board.offsetWidth / whites.length;
-      });
+
+    let focusNote = 60;
+    let fit = false;
+    const layout = () => {
+      const wasFolded = board.classList.contains("folded");
+      if (!wasFolded && this.el.scrollWidth > this.el.clientWidth) {
+        const mid = (this.el.scrollLeft + this.el.clientWidth / 2) / board.offsetWidth;
+        focusNote = whites[Math.floor(mid * count)];
+      }
+      board.classList.remove("folded");
+      nav.hidden = this.el.scrollWidth <= this.el.clientWidth + 1;
+      const folded = fit && !nav.hidden;
+      board.classList.toggle("folded", folded);
+      zoom.textContent = folded ? "放大" : "看全部";
+      zoom.setAttribute("aria-expanded", folded);
+      for (const button of arrows) button.hidden = folded;
+      if (!folded && wasFolded) this.reveal(focusNote);
+      sync();
+    };
+    this.fit = (value) => {
+      fit = value;
+      layout();
+    };
+    zoom.addEventListener("click", () => {
+      this.fit(!fit);
+      this.showRows();
+    });
+    for (const button of arrows) {
+      button.addEventListener("click", () => { this.el.scrollLeft += +button.dataset.shift * 7 * board.offsetWidth / count; });
     }
+    range.addEventListener("input", () => { this.el.scrollLeft = +range.value * board.offsetWidth / count; });
+    const pan = (e) => {
+      const bounds = range.getBoundingClientRect();
+      const ratio = (e.clientX - bounds.left) / bounds.width;
+      if (fit) this.fit(false);
+      this.el.scrollLeft = ratio * board.offsetWidth - this.el.clientWidth / 2;
+    };
+    range.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      range.setPointerCapture(e.pointerId);
+      pan(e);
+    });
+    range.addEventListener("pointermove", (e) => {
+      if (range.hasPointerCapture(e.pointerId)) pan(e);
+    });
     this.el.addEventListener("scroll", sync);
-    const observer = new ResizeObserver(sync);
-    observer.observe(board);
+    // 視窗或字級改變時重新判斷是否放得下，忽略分行本身造成的高度變化。
+    let lastWidth;
+    let lastBoard;
+    const observer = new ResizeObserver(() => {
+      if (lastWidth === this.el.clientWidth && lastBoard === board.offsetWidth) return;
+      layout();
+      lastWidth = this.el.clientWidth;
+      lastBoard = board.offsetWidth;
+    });
     observer.observe(this.el);
-    sync();
+    observer.observe(board);
+    layout();
+  }
+
+  showRows() {
+    if (this.board.classList.contains("folded")) this.el.scrollIntoView({ block: "nearest", behavior: "instant" });
   }
 
   /** 標記音階與和弦：scale、chord 是 pitch class 陣列，labels 是 pc → 文字 */
@@ -217,6 +304,7 @@ export class Keyboard {
 
   /** 以兩端琴鍵的實際位置置中，黑鍵和白鍵的寬度不同。 */
   reveal(first, last = first) {
+    if (this.board.classList.contains("folded")) return;
     const left = this.keys.get(first)?.getBoundingClientRect().left;
     const right = this.keys.get(last)?.getBoundingClientRect().right;
     if (left == null || right == null || this.el.scrollWidth <= this.el.clientWidth) return;

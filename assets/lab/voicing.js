@@ -44,6 +44,7 @@ function setMode(next) {
   keyboard.setSelected(null);
   if (next === "learn") showLearn(false);
   else newTask();
+  keyboard.showRows();
 }
 
 /* ---------- 學習模式 ---------- */
@@ -145,9 +146,11 @@ for (const el of [typeSel, rootSel, qualSel]) {
     const value = el.value;
     stopExample();
     el.value = value;
+    if (el === typeSel) keyboard.fit(typeSel.value === "2-hand-4-note");
     renderVariants();
-    if (mode === "practice") return newTask();
-    showLearn(true);
+    if (mode === "practice") newTask();
+    else showLearn(true);
+    if (el === typeSel) keyboard.showRows();
   });
 }
 
@@ -298,6 +301,7 @@ function showAnswer() {
   markHands(notes);
   $("[data-p-feedback]").classList.remove("error");
   $("[data-p-feedback]").textContent = hint + "參考答案　" + describe(notes, task.rootPc);
+  keyboard.showRows();
   playExample(notes.map((n) => n.midi), { dur: 1.6, roll: 0.015 });
 }
 
