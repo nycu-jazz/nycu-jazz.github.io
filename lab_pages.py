@@ -137,8 +137,8 @@ def rhythm():
     key_rows = ""
     choices = ""
     for lane, name, key, hand, icon in (
-        ("cross", "Cross-stick", "F", "左手", "M3 16q17-7 34 0v10q-17 7-34 0z M3 16q17 7 34 0 M7 3l23 13M33 3L10 16"),
         ("hihat", "Hi-hat", "J", "右手", "M20 2v28M2 15l15-6h6l15 6zM2 19q18 4 36 0zM14 30h12"),
+        ("cross", "Cross-stick", "F", "左手", "M3 16q17-7 34 0v10q-17 7-34 0z M3 16q17 7 34 0 M7 3l23 13M33 3L10 16"),
         ("kick", "大鼓", "空白鍵", "腳", "M7 15a13 13 0 1 0 26 0a13 13 0 1 0-26 0M9 23l-4 7m26-7 4 7M20 30V17m-2 0h4v-4h-4z"),
     ):
         choices += f'<label class="check"><input type="checkbox" data-r-lane="{lane}"{" checked" if lane == "cross" else ""}>{name}</label>'
@@ -171,6 +171,12 @@ def rhythm():
       <div class="lab-actions">
         <button class="btn primary" type="button" data-r-start>開始</button>
         <button class="btn" type="button" data-r-demo>聽示範</button>
+        <div class="tempo-stepper" role="group" aria-label="速度">
+          <input type="range" min="50" max="160" step="2" value="80" data-r-tempo aria-label="速度 BPM">
+          <button class="btn" type="button" data-r-slower aria-label="減慢 2 BPM">−</button>
+          <span><output data-r-tempo-out></output> BPM</span>
+          <button class="btn" type="button" data-r-faster aria-label="加快 2 BPM">+</button>
+        </div>
       </div>
       <p class="drum-banner" data-r-banner>預備四拍，音符碰到金線時<span class="key-help">按鍵或點鼓墊</span><span class="tap-help">點鼓墊</span>。</p>
     </div>
@@ -187,7 +193,6 @@ def rhythm():
   <details class="play-settings">
     <summary>播放設定 <span data-r-summary></span></summary>
     <div class="lab-controls rhythm-controls">
-      <label><span>速度 <output data-r-tempo-out></output> BPM</span><input type="range" min="50" max="160" step="2" value="80" data-r-tempo></label>
       <label>長度<select data-r-length>
         <option value="8">8 小節</option>
         <option value="16">16 小節</option>
@@ -209,8 +214,14 @@ def rhythm():
       </details>
       <details class="latency">
         <summary>聲音延遲校正</summary>
-        <label>總是被判定太晚？戴藍牙耳機可先試 150 ms。
-          <span>延遲 <output data-r-latency-out></output> ms</span>
+        <p>先聽幾拍，再跟著節拍點下方的鼓墊<span class="key-help">或按打鼓的鍵</span>。測到的時間也包含你打拍子的習慣。</p>
+        <div class="lab-actions">
+          <button class="btn" type="button" data-cal-start>跟著點 8 下</button>
+          <button class="btn primary" type="button" data-cal-apply hidden>套用</button>
+        </div>
+        <button class="pad" type="button" data-cal-pad hidden>跟著點 0 / 8</button>
+        <p class="notice" data-cal-report role="status"></p>
+        <label><span>手動調整延遲　<output data-r-latency-out></output> ms</span>
           <input type="range" min="0" max="300" step="5" value="0" data-r-latency></label>
       </details>
       <button class="btn" type="button" data-r-midi>連接 MIDI 鼓或鍵盤</button>
@@ -243,8 +254,10 @@ def piano(legend, jam=False):
 
 
 def scales():
-    legend = """<span><i></i>和弦音</span><span><i class="scale"></i>音階音</span>
-      <span class="jam-only"><i class="right"></i>延伸音</span><span class="jam-only"><i class="out"></i>音階外</span>"""
+    legend = """<span class="hint-legend"><b class="jam-only">提示</b>
+        <span><i></i>和弦音</span><span><i class="scale"></i>音階音</span></span>
+      <span class="jam-only played-legend"><b>你彈的音</b>
+        <span><i></i>和弦音</span><span><i class="scale"></i>音階音</span><span><i class="out">×</i>音階外</span></span>"""
     return f"""<div class="wrap lab-stage scales">
   {header("和弦配音階", (("quiz", "問答"), ("jam", "即興 Jam")))}
   {panel("quiz")}

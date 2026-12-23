@@ -2,6 +2,7 @@
 // 時間一律用音訊時鐘：鼓聲排在音訊時鐘上，按鍵的時間也換算成「耳朵聽到的」音訊時間再比對。
 
 import { unlock, drum, heardTime, now, strum, bassNote } from "./audio.js";
+import { bindCalibration, suggestedLatency } from "./calibration.js";
 import { bindKeyHints } from "./input.js";
 import { pcOf, mod12, chordSymbol, voiceLead } from "./theory.js";
 
@@ -29,7 +30,6 @@ const BEAM_Y = 16;
 const KICK_STEM_END = 116;
 const HEIGHT = 150;
 const TOP = 16; // 譜上方留給和弦名稱
-const GUTTER = 64;
 
 /* ---------- 設定 ---------- */
 
@@ -42,6 +42,8 @@ const ui = {
   error: $("[data-r-error]"),
   summary: $("[data-r-summary]"),
   tempo: $("[data-r-tempo]"),
+  faster: $("[data-r-faster]"),
+  slower: $("[data-r-slower]"),
   tempoOut: $("[data-r-tempo-out]"),
   length: $("[data-r-length]"),
   lanes: [...document.querySelectorAll("[data-r-lane]")],
@@ -152,8 +154,16 @@ function save() {
 const playerLanes = () => ui.lanes.filter((c) => c.checked).map((c) => c.dataset.rLane);
 const latency = () => +ui.latency.value / 1000;
 
+function applyLatency(ms) {
+  ui.latency.value = ms;
+  save();
+}
+const calibration = bindCalibration($(".latency"), applyLatency);
+
 function syncOutputs() {
-  ui.summary.textContent = `${ui.tempo.value} BPM · ${ui.length.value} 小節 · ${ui.backing.value ? "有伴奏" : "只有鼓"}${ui.click.checked ? " · 節拍器" : ""}`;
+  ui.slower.disabled = !!run || +ui.tempo.value <= +ui.tempo.min;
+  ui.faster.disabled = !!run || +ui.tempo.value >= +ui.tempo.max;
+  ui.summary.textContent = `${ui.length.value} 小節 · ${ui.backing.value ? "有伴奏" : "只有鼓"}${ui.click.checked ? " · 節拍器" : ""}`;
   ui.tempoOut.textContent = ui.tempo.value;
   ui.latencyOut.textContent = ui.latency.value;
 }
@@ -209,7 +219,9 @@ function drawScore(notes, bars, lanesForPlayer, preview = false) {
   const scale = px >= 700 ? 1.32 : 1.08;
   beatWidth = px >= 700 ? 80 : 56;
   const width = px / scale;
-  layout = { width, hitX: Math.max(GUTTER + 26, Math.round(width * 0.18)) };
+  const showKey = px >= 500;
+  const gutter = showKey ? 130 : 102;
+  layout = { width, hitX: Math.max(gutter + 18, Math.round(width * 0.18)) };
   ui.svg.setAttribute("viewBox", `0 ${-TOP} ${width} ${HEIGHT + TOP}`);
   ui.svg.setAttribute("height", Math.round((HEIGHT + TOP) * scale));
 
@@ -275,15 +287,18 @@ function drawScore(notes, bars, lanesForPlayer, preview = false) {
 
   // 左側的聲部欄和判定線（固定不動，蓋在捲動的譜上）
   fixedLayer = el("g", { class: "fixed" }, ui.svg);
-  el("rect", { x: 0, y: -TOP, width: GUTTER, height: HEIGHT + TOP, class: "gutter" }, fixedLayer);
+  el("rect", { x: 0, y: -TOP, width: gutter, height: HEIGHT + TOP, class: "gutter" }, fixedLayer);
   cueMarks = {};
   for (const lane of LANES) {
-    const t = el("text", { x: GUTTER - 12, y: Y[lane] + 4, class: `lane-key${lanesForPlayer.includes(lane) ? " is-player" : ""}` }, fixedLayer);
-    t.textContent = shortLabel(keymap[lane]);
-    const short = el("text", { x: 8, y: Y[lane] + 4, class: "lane-name" }, fixedLayer);
-    short.textContent = { hihat: "HH", cross: "CS", kick: "BD" }[lane];
-    const tap = el("text", { x: 10, y: Y[lane] + 4, class: "tap-help lane-hand" }, fixedLayer);
-    tap.textContent = { hihat: "右手", cross: "左手", kick: "腳" }[lane];
+    const row = el("g", { class: lanesForPlayer.includes(lane) ? "lane is-player" : "lane" }, fixedLayer);
+    const path = $("path", ui.pads[lane]).getAttribute("d");
+    el("path", { d: path, transform: `translate(3 ${Y[lane] - 8}) scale(.5)` }, row);
+    const name = el("text", { x: 26, y: Y[lane] + 4, class: "lane-name" }, row);
+    name.textContent = LANE_NAME[lane];
+    if (showKey) {
+      const key = el("text", { x: gutter - 5, y: Y[lane] + 4, class: "lane-key" }, row);
+      key.textContent = shortLabel(keymap[lane]);
+    }
     cueMarks[lane] = el("circle", { cx: layout.hitX, cy: Y[lane], r: 11, class: "cue" }, fixedLayer);
   }
   el("line", { x1: layout.hitX, x2: layout.hitX, y1: 28, y2: 102, class: "hit-line" }, fixedLayer);
@@ -399,6 +414,7 @@ function newStats() {
 }
 
 function start({ demo = false } = {}) {
+  calibration.stop();
   const ctx = unlock();
   stop({ quiet: true });
   const lanes = demo ? [] : playerLanes();
@@ -440,7 +456,7 @@ function start({ demo = false } = {}) {
   run = {
     demo, bars, spb, t0, notes, sched, si: 0, lanes,
     settings: {
-      tempo: +ui.tempo.value, backing: ui.backing.value, click: ui.click.checked,
+      tempo: +ui.tempo.value, latency: +ui.latency.value, backing: ui.backing.value, click: ui.click.checked,
       pattern: cloneLanes(activeLanes()),
     },
     byLane: Object.fromEntries(LANES.map((l) => [l, notes.filter((n) => n.lane === l && n.player)])),
@@ -540,6 +556,7 @@ function mark(n, grade) {
 
 /** 玩家打了一下。ts 是事件的 performance.now() 時間。 */
 function hit(lane, ts = performance.now(), vel = 1) {
+  if (calibration.tap(ts)) return;
   unlock();
   drum(lane, { vel: lane === "hihat" ? 0.8 * vel : vel });
   flashPad(lane);
@@ -652,13 +669,14 @@ function showResult(r) {
   const offsets = rows.flatMap((x) => x.offsets);
   const mean = offsets.length ? (offsets.reduce((a, x) => a + x, 0) / offsets.length) * 1000 : 0;
 
+  const suggestion = suggestedLatency(offsets, r.settings.latency);
   let feel;
   if (!offsets.length) feel = "這一輪沒有打中音符，無法判斷早晚拍。";
   else {
     const ms = Math.round(Math.abs(mean));
     const direction = ms === 0 ? "落在拍點上" : `${mean < 0 ? "早" : "晚"}了 ${ms} ms`;
     feel = `打中的 ${offsets.length} 下平均${direction}。`;
-    if (mean > 20) feel += "如果每次都偏晚，可以試試聲音延遲校正。";
+    if (suggestion != null) feel += "拍點穩定偏晚，可能是裝置延遲，也可能是你習慣晚一點打。";
   }
 
   const next = recommendation(score, r);
@@ -671,6 +689,7 @@ function showResult(r) {
       <tbody>${rows.map((x) => `<tr><th>${LANE_NAME[x.lane]}</th><td>${x.perfect}</td><td>${x.good}</td><td>${x.miss}</td><td>${x.acc}%</td></tr>`).join("")}</tbody>
     </table>
     <p>${feel}</p>
+    ${suggestion == null ? "" : `<button class="btn" type="button" data-r-apply>套用延遲 ${suggestion} ms</button>`}
     <p class="lab-context">${next.text}</p>
     <div class="lab-actions">
       <button class="btn primary" type="button" data-r-again>${next.action}</button>
@@ -681,9 +700,17 @@ function showResult(r) {
   ui.banner.textContent = "這一輪結束，結果在下面";
   ui.result.focus({ preventScroll: true });
   ui.result.scrollIntoView({ behavior: "instant", block: "start" });
+  $("[data-r-apply]", ui.result)?.addEventListener("click", (event) => {
+    calibration.stop();
+    calibration.clearReport();
+    applyLatency(suggestion);
+    event.currentTarget.textContent = `已套用延遲 ${suggestion} ms`;
+    event.currentTarget.disabled = true;
+  });
   $("[data-r-adjust]").addEventListener("click", () => {
     $(".play-settings").open = true;
-    ui.tempo.focus();
+    ui.tempo.focus({ preventScroll: true });
+    $(".instrument").scrollIntoView({ block: "start", behavior: "instant" });
   });
   $("[data-r-again]", ui.result).addEventListener("click", () => replay(r, next));
   $("[data-r-repeat]", ui.result).addEventListener("click", () => replay(r));
@@ -696,7 +723,9 @@ function setRunning(on) {
   ui.demo.disabled = on;
   const keyButtons = document.querySelectorAll("[data-rebind], [data-rebind-reset]");
   const editorButtons = ui.editor.querySelectorAll("button");
-  for (const c of [ui.edit, ui.tempo, ui.length, ui.click, ui.backing, ui.preset, ...ui.lanes, ...keyButtons, ...editorButtons]) c.disabled = on;
+  syncOutputs();
+  const calibrationButtons = document.querySelectorAll(".latency button");
+  for (const c of [ui.edit, ui.tempo, ui.latency, ...calibrationButtons, ui.length, ui.click, ui.backing, ui.preset, ...ui.lanes, ...keyButtons, ...editorButtons]) c.disabled = on;
   if (on && rebinding) {
     rebinding = null;
     refreshKeyLabels();
@@ -719,13 +748,14 @@ const INTERACTIVE = /^(BUTTON|INPUT|SELECT|TEXTAREA|SUMMARY|A)$/;
 
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  if (e.code === "Escape" && calibration.active) return calibration.stop();
   if (e.code === "Escape" && run) return stop();
-  if (rebinding) return rebind(e);
+  if (rebinding && !calibration.active) return rebind(e);
   const lane = LANES.find((l) => keymap[l] === e.code);
   if (!lane) return;
   const t = e.target;
   // 沒在玩的時候，空白鍵照常拿來按按鈕、勾選項目
-  if (!run && t && INTERACTIVE.test(t.tagName)) return;
+  if (!run && !calibration.active && t && INTERACTIVE.test(t.tagName)) return;
   if (t && /^(SELECT|TEXTAREA)$/.test(t.tagName)) return;
   e.preventDefault();
   if (e.repeat) return;
@@ -1048,8 +1078,13 @@ ui.share.addEventListener("click", async () => {
 
 ui.start.addEventListener("click", () => (run ? stop() : start()));
 ui.demo.addEventListener("click", () => start({ demo: true }));
+ui.slower.addEventListener("click", () => { ui.tempo.stepDown(); save(); });
+ui.faster.addEventListener("click", () => { ui.tempo.stepUp(); save(); });
 ui.tempo.addEventListener("input", save);
-ui.latency.addEventListener("input", save);
+ui.latency.addEventListener("input", () => {
+  calibration.clearReport();
+  save();
+});
 ui.length.addEventListener("change", () => { save(); idle(); });
 ui.click.addEventListener("change", save);
 ui.backing.addEventListener("change", () => { save(); idle(); });

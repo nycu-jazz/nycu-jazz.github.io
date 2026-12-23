@@ -165,9 +165,11 @@ export class Keyboard {
   /** 批改時只標一個可補上的位置，避免讓人以為每個八度都要彈。 */
   markAnswer(correct, extra, missing) {
     this.markNotes([]);
+    const marked = [];
     const grade = (midi, kind, label, symbol) => {
       const key = this.keys.get(midi);
       if (!key) return; // 外接 MIDI 鍵盤可能超出畫面音域
+      marked.push(key);
       key.dataset.grade = kind;
       key.querySelector(".kb-label").textContent = symbol;
       key.setAttribute("aria-label", `${midiName(midi)} ${label}`);
@@ -191,6 +193,15 @@ export class Keyboard {
         }
       }
       grade(nearest, "missing", "少選 " + note.label, note.label);
+    }
+    // 剛好點到邊緣的琴鍵也要看得見批改記號，放得下才移動鍵盤。
+    if (marked.length) {
+      const rects = marked.map((key) => key.getBoundingClientRect());
+      const left = Math.min(...rects.map((r) => r.left));
+      const right = Math.max(...rects.map((r) => r.right));
+      if (right - left <= bounds.width) {
+        this.el.scrollLeft += Math.min(0, left - bounds.left) + Math.max(0, right - bounds.right);
+      }
     }
   }
 

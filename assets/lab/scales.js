@@ -270,6 +270,8 @@ function startJam() {
   band.start({ bars: jam.bars, bpm: Number(tempo.value), onBeat });
   startBtn.textContent = "停止";
   startBtn.classList.remove("primary");
+  // 窄螢幕遇到長進行時，把琴鍵下緣帶進畫面，保留上方的停止鍵。
+  keyboard.el.scrollIntoView({ block: "nearest", behavior: "instant" });
 }
 
 function stopJam() {
@@ -325,7 +327,7 @@ function judge(midi) {
   if (inScale || inChord) jam.stats.inScale++;
   if (inChord && band.offBeat() < 0.09) jam.stats.onBeat++;
   keyboard.flash(midi, inChord ? "hit-good" : inScale ? "hit-tense" : "hit-out");
-  updateStats(inChord ? "和弦音" : inScale ? "延伸音" : "音階外");
+  updateStats(inChord ? "● 和弦音" : inScale ? "○ 音階音" : "× 音階外");
 }
 
 function updateStats(last = "") {

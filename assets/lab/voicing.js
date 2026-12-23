@@ -204,6 +204,7 @@ const task = { rootPc: 0, quality: "maj7", type: "2-note", selected: new Set(), 
 
 function newTask() {
   stopExample();
+  task.mistakes = 0;
   task.midiHeld.clear();
   task.type = typeSel.value; // 練習的 voicing 類型跟學習模式選的一樣
   task.rootPc = Math.floor(Math.random() * 12);
@@ -222,12 +223,18 @@ function toggle(midi) {
 }
 
 function updateSelection() {
+  setPrimary(false);
   const notes = [...task.selected].sort((a, b) => a - b);
   keyboard.markNotes([]);
   keyboard.setSelected(notes);
   legend(notes.length && "selected");
   $("[data-p-selected]").textContent = notes.length ? "已選 " + notes.map(midiName).join(" · ") : "尚未選音";
   $("[data-p-feedback]").textContent = "";
+}
+
+function setPrimary(solved) {
+  $("[data-p-check]").classList.toggle("primary", !solved);
+  $("[data-p-next]").classList.toggle("primary", solved);
 }
 
 function check() {
@@ -251,8 +258,11 @@ function check() {
       correct.push(midi);
     }
   }
-  keyboard.markAnswer(correct, extra, missing);
-  legend(correct.length && "correct", extra.length && "extra", missing.length && "missing");
+  if (!r.ok) task.mistakes++;
+  const reveal = task.mistakes >= 2;
+  keyboard.markAnswer(correct, extra, reveal ? missing : []);
+  legend(correct.length && "correct", extra.length && "extra", reveal && missing.length && "missing");
+  setPrimary(r.ok);
   task.total++;
   let msg;
   if (r.ok) {
@@ -263,12 +273,16 @@ function check() {
       mod12(notes[i] - task.rootPc) === mod12(QUALITIES[task.quality].degrees[deg][0])));
     msg = ordered ? `正確，這是「${ordered.label}」的排法。` : `正確，音和「${r.variant.label}」相同，順序不同。`;
     playExample(notes, { dur: 1.4, roll: 0.015 });
+    $("[data-p-next]").focus({ preventScroll: true });
   } else {
     const parts = [];
-    if (missing.length) parts.push(`少了 ${missing.map((n) => spell(task.rootPc, n.label, n.midi) + " (" + n.label + ")").join("、")}`);
+    if (missing.length) parts.push(reveal
+      ? `少了 ${missing.map((n) => spell(task.rootPc, n.label, n.midi) + " (" + n.label + ")").join("、")}`
+      : `還少 ${missing.length} 個音`);
     if (extra.length) parts.push(`多了 ${extra.map(midiName).join("、")}`);
     if (r.bassWrong) parts.push("最低音要是根音");
-    msg = `${correct.length ? "部分答對" : "答錯了"}，${parts.join("，")}。`;
+    msg = `選對 ${correct.length} 個音，${parts.join("，")}。`;
+    if (!reveal && missing.length) msg += "再檢查一次會標出少選的音。";
   }
   $("[data-p-feedback]").textContent = msg;
   updateTaskScore();
@@ -276,10 +290,14 @@ function check() {
 
 function showAnswer() {
   const voicing = VOICINGS[task.type];
-  const notes = placeVoicing(task.rootPc, task.quality, voicing.variants[0], voicing.center, voicing.centerR ?? null);
+  // 例如三音配置可以加 9 或 13，參考答案要沿用檢查時最接近的排法。
+  const result = checkVoicing(task.rootPc, task.quality, voicing, [...task.selected]);
+  const notes = placeVoicing(task.rootPc, task.quality, result.variant, voicing.center, voicing.centerR ?? null);
+  const missing = notes.filter((n) => result.missing.includes(n.label)).map((n) => spell(task.rootPc, n.label, n.midi));
+  const hint = task.selected.size && missing.length ? `少了 ${missing.join("、")}。` : "";
   markHands(notes);
   $("[data-p-feedback]").classList.remove("error");
-  $("[data-p-feedback]").textContent = "參考答案　" + describe(notes, task.rootPc);
+  $("[data-p-feedback]").textContent = hint + "參考答案　" + describe(notes, task.rootPc);
   playExample(notes.map((n) => n.midi), { dur: 1.6, roll: 0.015 });
 }
 
@@ -293,7 +311,10 @@ $("[data-p-clear]").addEventListener("click", () => {
   updateSelection();
 });
 $("[data-p-answer]").addEventListener("click", showAnswer);
-$("[data-p-next]").addEventListener("click", newTask);
+$("[data-p-next]").addEventListener("click", () => {
+  newTask();
+  $("[data-p-check]").focus({ preventScroll: true });
+});
 
 /* ---------- 輸入 ---------- */
 
