@@ -29,6 +29,7 @@
       url.searchParams.set("autoplay", "1");
       url.searchParams.set("rel", "0");
       url.searchParams.set("playsinline", "1");
+      url.searchParams.set("enablejsapi", "1"); // 讓播放器回報進度
       if (list) url.searchParams.set("list", list);
       if (start) url.searchParams.set("start", start);
     } else {
@@ -61,23 +62,64 @@
     screen.hidden = true;
     main.before(screen);
 
+    // YouTube 播放器會回報影片和秒數，全場錄影或清單播到下一首時，曲目跟著換。
+    const YOUTUBE = "https://www.youtube-nocookie.com";
+    let playing = null; // { video, start, piece, link }
+
+    function showNow(text, link) {
+      const original = document.createElement("a");
+      original.href = link.href;
+      original.target = "_blank";
+      original.rel = "noopener";
+      original.className = "ext";
+      original.textContent = link.href.includes("facebook.com") ? "在 Facebook 開啟" : "在 YouTube 開啟";
+      const now = document.createElement("span");
+      now.textContent = text;
+      status.replaceChildren(now, original);
+    }
+    function setCurrent(link) {
+      for (const item of [...pieces, ...cards]) item.removeAttribute("aria-current");
+      link.setAttribute("aria-current", "true");
+    }
+    function pieceAt(video, time) {
+      const inVideo = pieces.filter((piece) => (piece.dataset.video || main.dataset.yt) === video);
+      const timed = inVideo.filter((piece) => piece.dataset.start);
+      return timed.length ? timed.findLast((piece) => +piece.dataset.start <= time) : inVideo[0];
+    }
+    addEventListener("message", (event) => {
+      if (!playing || event.origin !== YOUTUBE || event.source !== screen.firstElementChild?.contentWindow) return;
+      let message;
+      try { message = JSON.parse(event.data); } catch { return; }
+      if (message.event === "onError") return showNow("這支錄影無法在這裡播放。", playing.link);
+      const { videoData, currentTime } = message.info ?? {};
+      if (videoData?.video_id && videoData.video_id !== playing.video) {
+        playing.video = videoData.video_id;
+        playing.start = 0;
+      }
+      // 跳到指定秒數前，播放器會先回報 0 秒
+      if (currentTime === undefined || currentTime < playing.start - 1) return;
+      playing.start = 0;
+      const piece = pieceAt(playing.video, currentTime);
+      if (!piece || piece === playing.piece) return;
+      playing.piece = piece;
+      setCurrent(piece);
+      showNow(`正在播放：${piece.querySelector(".piece-title").textContent}`, piece);
+    });
+
     function play(source, link, piece) {
       screen.hidden = false;
       main.classList.add("is-replaced");
       screen.replaceChildren(makePlayer({ ...source, width: screen.clientWidth }));
       stage.classList.add("is-playing");
       stage.style.setProperty("--header", `${document.querySelector(".site-header").offsetHeight}px`);
-      for (const item of [...pieces, ...cards]) item.removeAttribute("aria-current");
-      (piece || link).setAttribute("aria-current", "true");
-      const original = document.createElement("a");
-      original.href = link.href;
-      original.target = "_blank";
-      original.rel = "noopener";
-      original.className = "ext";
-      original.textContent = source.youtube ? "在 YouTube 開啟" : "在 Facebook 開啟";
-      const now = document.createElement("span");
-      now.textContent = `正在播放：${source.title}`;
-      status.replaceChildren(now, original);
+      setCurrent(link);
+      // Facebook 不回報進度，只說從哪一首開始
+      showNow(source.youtube || !piece ? `正在播放：${source.title}` : `從 ${source.title} 開始播放`, link);
+      playing = source.youtube ? { video: source.youtube, start: +(source.start || 0), piece, link } : null;
+      const player = screen.firstElementChild;
+      if (playing) player.addEventListener("load", () => {
+        player.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), YOUTUBE);
+      });
       // 播放器不在畫面上時才捲動，不打斷正在看曲目的人。
       const box = screen.getBoundingClientRect();
       const top = document.querySelector(".site-header").offsetHeight;
@@ -201,6 +243,7 @@ if (nameTools) {
   const search = form.querySelector("input");
   const status = nameTools.querySelector('[role="status"]');
   const buttons = [...nameTools.querySelectorAll("[data-term]")];
+  const termSelect = nameTools.querySelector("select");
   const views = [...nameTools.querySelectorAll("[data-view]")];
   const sections = { tunes: document.querySelector("#tunes"), people: document.querySelector("#people") };
   const tunes = [...sections.tunes.querySelectorAll(".tune-list > li")].map((item) => ({ item, versions: [...item.querySelectorAll("li")] }));
@@ -269,6 +312,7 @@ if (nameTools) {
     for (const profile of document.querySelectorAll(".profile.is-open")) profile.classList.remove("is-open");
     if (query && people.size === 1 && !folded) document.getElementById(decodeURIComponent([...people][0].slice(1))).classList.add("is-open");
     for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.term === term));
+    termSelect.value = term;
     for (const button of views) button.setAttribute("aria-pressed", String(button.dataset.view === view));
     const counts = [tuneCount && `${tuneCount} 首曲目`, people.size && !folded && `${people.size} 位演出者`].filter(Boolean);
     if (!query) status.textContent = "";
@@ -307,6 +351,7 @@ if (nameTools) {
   };
   search.addEventListener("input", () => { showPeople = false; update(); });
   form.addEventListener("submit", (event) => { event.preventDefault(); search.blur(); });
+  termSelect.addEventListener("change", () => { term = termSelect.value; update(); });
   for (const button of buttons) button.addEventListener("click", () => { term = button.dataset.term; update(); });
   for (const button of views) button.addEventListener("click", () => { view = button.dataset.view; update(); });
   filter();

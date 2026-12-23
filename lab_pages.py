@@ -200,6 +200,7 @@ def rhythm():
     <div class="lanes-pick" role="group" aria-label="我要打的聲部">
       <span>我打</span>{choices}
     </div>
+    <div class="pattern-map" data-r-map aria-hidden="true"></div>
   </div>
   <section class="pattern-editor" id="pattern-editor" data-r-editor hidden aria-label="節奏編輯器">
     <p>點一下加音，再點一下取消。每格是半拍。</p>
@@ -279,7 +280,7 @@ def rhythm():
 </div>"""
 
 
-def piano(legend, jam=False):
+def piano(legend, feedback, jam=False):
     tip = '<p class="lab-note jam-only" data-jam-tip></p>' if jam else ""
     midi_tip = "" if jam else '<p class="lab-note midi-tip">用 MIDI 鍵盤彈和弦，放開就會自動檢查。</p>'
     return f"""<div class="piano">
@@ -294,6 +295,7 @@ def piano(legend, jam=False):
     </div>
     <div class="lab-kb" data-keyboard></div>
     <p class="kb-legend">{legend}</p>
+    <p class="lab-feedback" {feedback} role="status"></p>
     {tip}
   </div>
   <div class="lab-input piano-input" data-input>
@@ -326,9 +328,7 @@ def scales():
         <div class="choices" data-q-options></div>
       </div>
     </div>
-    <p class="lab-note" data-q-hint></p>
-    <p class="lab-feedback" data-q-feedback role="status"></p>
-    <div class="lab-actions">
+    <div class="lab-actions quiz-bar">
       <span class="lab-score" data-q-score></span>
       <button class="btn primary" type="button" data-q-next hidden>下一題 →</button>
     </div>
@@ -347,7 +347,7 @@ def scales():
         <p class="lab-score" data-jam-stats></p></div>
     </div>
   </section>
-  {piano(legend, jam=True)}
+  {piano(legend, "data-q-feedback", jam=True)}
 </div>"""
 
 
@@ -361,6 +361,10 @@ def voicing():
     <label>配置方式<select data-v-type></select></label>
     <label>根音<select data-v-root></select></label>
     <label>和弦<select data-v-quality></select></label>
+    <label>出題範圍<select data-p-range>
+      <option value="basic">入門：C、F、G</option>
+      <option value="all">全部根音</option>
+    </select></label>
   </div>
   {panel("learn")}
     <div class="workbench">
@@ -396,7 +400,6 @@ def voicing():
         </div>
       </div>
     </div>
-    <p class="lab-feedback" data-p-feedback role="status"></p>
   </section>
-  {piano(legend)}
+  {piano(legend, "data-p-feedback")}
 </div>"""

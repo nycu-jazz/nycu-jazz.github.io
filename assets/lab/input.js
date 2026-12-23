@@ -112,12 +112,20 @@ export class NoteInput {
       undefined: "",
       ok: `已連接：${(this.midiNames || []).join("、")}。`,
       none: "沒有偵測到 MIDI 鍵盤，插上後會自動連接。",
-      unsupported: "這個瀏覽器不支援 MIDI，請改用 Chrome 或 Edge。",
+      unsupported: NO_MIDI,
       denied: "沒有取得 MIDI 權限，請在網址列的網站設定裡允許。",
     }[this.midiState];
     this.onStatus?.({ octave: midiName(this.base), midi: midiText, midiState: this.midiState });
   }
 }
+
+/** iPhone 和 iPad 換瀏覽器也沒有 Web MIDI，不能建議改用 Chrome。 */
+const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+export const NO_MIDI = apple
+  ? "iPhone 和 iPad 不能連接 MIDI。可以直接點畫面練習，或改用電腦。"
+  : "這個瀏覽器不支援 MIDI，請改用 Chrome 或 Edge。";
+/** 不支援時按鈕仍可按、會說明原因，但不搶眼 */
+export const dimMidi = (button) => button?.classList.toggle("quiet", !navigator.requestMIDIAccess);
 
 /** 頁面上共用的輸入說明列：顯示目前八度、MIDI 狀態，並綁定「連接 MIDI」按鈕 */
 export function bindInputPanel(panel, input) {
@@ -137,6 +145,7 @@ export function bindInputPanel(panel, input) {
     }
     if (btn) btn.hidden = midiState === "ok";
   };
+  dimMidi(btn);
   btn?.addEventListener("click", () => input.connectMidi());
   input.status();
 }

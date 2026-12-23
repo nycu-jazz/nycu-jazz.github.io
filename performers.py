@@ -32,13 +32,6 @@ def piece_link(sem, number, piece):
     return f"../{sem['code'].lower()}/{'?play=1' if playable else ''}#{piece_id(program, number, piece)}", bool(playable)
 
 
-# 不同學期對同一首曲子的寫法
-SAME_TUNE = {"green dolphin street": "on green dolphin street"}
-
-
-def tune_key(title):
-    key = title.lower().replace("’", "'")
-    return SAME_TUNE.get(key, key)
 
 
 def collect_tunes(semesters):
@@ -48,7 +41,8 @@ def collect_tunes(semesters):
             if isinstance(piece, str):
                 piece = {"title": piece}
             names = [entry if isinstance(entry, str) else entry["name"] for entry in piece.get("performers", [])]
-            tune = tunes.setdefault(tune_key(piece["title"]), {"title": piece["title"], "versions": []})
+            tune = tunes.setdefault(piece["title"], {"title": piece["title"], "listed": set(), "versions": []})
+            tune["listed"].add(piece.get("listed_as", ""))
             tune["versions"].append((sem["code"], number, *piece_link(sem, number, piece), names))
     return sorted(tunes.values(), key=lambda tune: re.sub(r"^the ", "", tune["title"].lower()))
 
@@ -62,7 +56,9 @@ def tune_item(tune):
         mark = '<span class="play-mark" aria-hidden="true"></span><span class="visually-hidden">播放</span>' if playable else ""
         people = f"<span>{escape('、'.join(names))}</span>" if names else "<span>未註明演出者</span>"
         versions.append(f'<li data-term="{escape(code)}"><a href="{url}"><b>{escape(code)}</b>{turn}{people}{mark}</a></li>')
-    return (f'<li data-title="{escape(tune["title"].lower())}"><h3 class="latin">{escape(tune["title"])}</h3>'
+    # 節目單上的寫法也找得到
+    search = " ".join([tune["title"], *sorted(tune["listed"])]).strip().lower()
+    return (f'<li data-title="{escape(search)}"><h3 class="latin">{escape(tune["title"])}</h3>'
             f'<ul>{"".join(versions)}</ul></li>')
 
 
@@ -133,11 +129,13 @@ def render(semesters):
                         if any(t[-1] for terms in index.values() for t in terms.get(sem["code"], []))]
     groups = []
     filters = []
+    choices = []
     for code in [sem["code"] for sem in semesters]:
         members = [(name, terms) for name, terms in index.items() if code in terms]
         if not members:
             continue
         filters.append(f'<button type="button" data-term="{escape(code)}" aria-pressed="false">{escape(code)}<small>{season(code)}</small></button>')
+        choices.append(f'<option value="{escape(code)}">{escape(code)}　{season(code)}</option>')
         items = "".join(name_item(name, terms, code) for name, terms in members)
         groups.append(f'''<section class="term-group" data-term="{escape(code)}" aria-labelledby="term-{escape(code)}">
         <h3 id="term-{escape(code)}">{escape(code)} <small><span>{len(members)} 位</span>・{season(code)}</small></h3>
@@ -155,6 +153,7 @@ def render(semesters):
       <button type="button" data-view="people" aria-pressed="false">演出者 <small>{len(index)}</small></button>
     </div>
     <div class="term-filter" role="group" aria-label="依學期篩選"><button type="button" data-term="" aria-pressed="true">全部</button>{"".join(filters)}</div>
+    <label class="term-select">學期<select><option value="">全部</option>{"".join(choices)}</select></label>
     <p role="status"></p>
   </div>
   <section id="tunes" aria-labelledby="tunes-h">

@@ -265,12 +265,14 @@
 [data-q-options] .choice { min-height: 4rem; text-align: left; }
 [data-q-options] .choice span { display: block; font-size: .9375rem; }
 [data-v-progression] b { display: block; font: 500 1.15rem var(--display); }
-[data-panel=quiz] > .lab-actions { justify-content: space-between; }
-[data-q-hint]:not(:empty) { margin-top: .65rem; }
+/* 提示、計分和下一題共用固定的一列，作答前後琴鍵不會移動 */
+.lab-stage .quiz-bar { margin-top: .75rem; justify-content: space-between; flex-wrap: nowrap; min-height: max(44px, 2.75rem); }
+[data-p-score], [data-p-selected] { min-height: 1.75em; }
+.scales:has([data-panel=jam]:not([hidden])) [data-q-feedback], .voicing:has([data-panel=learn]:not([hidden])) [data-p-feedback] { display: none; }
 .scales:not(:has(.kb-key.is-scale:not(.is-chord))) [data-scale-hint] { display: none; }
-[data-q-feedback]:not(:empty) + .lab-actions { margin-top: .7rem; }
 .voice-controls label:first-child { flex: 0 1 20rem; }
 .voice-controls label:not(:first-child) { flex: 0 1 8rem; }
+.voice-controls label:has([data-p-range]) { flex: 0 1 14rem; }
 .voice-controls { padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
 [data-v-progression]:not(:empty) { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); text-align: center; }
 [data-v-progression] span, .jam-chart button { border: 1px solid var(--line-strong); padding: .6rem; }
@@ -492,6 +494,12 @@
 .drum-status { padding: .75rem 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9375rem; }
 .drum-combo { color: var(--brass); margin-left: auto; }
 [data-r-live] b { color: var(--text); }
+.pattern-map { display: none; }
+.pattern-map i { position: relative; display: grid; place-items: center; }
+.pattern-map i::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: var(--edge); }
+.pattern-map .is-auto::before { width: 9px; height: 9px; border-radius: 1px; background: #a9a69c; }
+.pattern-map .is-player::before { width: 13px; height: 13px; background: var(--brass); }
+.lab-stage .btn.quiet { width: auto; border-color: transparent; background: none; color: var(--muted); padding-inline: 0; text-decoration: underline; text-underline-offset: .25em; }
 .pads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin-block: .75rem 1.25rem; }
 .pad {
   display: grid;
@@ -664,9 +672,9 @@
   .choices { gap: .4rem; }
   [data-q-options] .choice { min-height: 3.55rem; }
   .voice-controls { padding-bottom: .8rem; margin-bottom: 1rem; }
-  .voice-controls:has([hidden]) label:first-child { display: flex; align-items: center; white-space: nowrap; gap: .8rem; }
   .voice-controls label:not(:first-child) { flex: 0 1 5.5rem; }
   .voice-controls label:nth-child(2) { flex-basis: 4.5rem; }
+  .voice-controls label:has([data-p-range]) { flex: 1 1 8rem; }
   .voice-controls select { padding-inline: .4rem; }
   .workbench .lab-actions { gap: .4rem; }
   [data-panel=practice] .lab-actions { width: 100%; }
@@ -687,6 +695,15 @@
   .piano-input { gap: .6rem; margin-top: 1rem; padding-top: .75rem; }
   .pattern-bar { margin-bottom: .5rem; }
   .pattern-bar select { flex: 1; }
+  .running .pattern-bar > :not(.pattern-map), .running .tempo-stepper { display: none; }
+  .running .pattern-map {
+    display: grid;
+    grid-template-columns: repeat(16, 1fr);
+    width: 100%;
+    padding-block: .5rem;
+    background: linear-gradient(var(--line-strong), var(--line-strong)) 50% / 1px 100% no-repeat,
+      linear-gradient(var(--wash), var(--wash)) calc(var(--cell, -1) * 100% / 15) / 6.25% 100% no-repeat, var(--surface);
+  }
   .lanes-pick { width: 100%; justify-content: space-between; gap: .1rem .4rem; }
   .lanes-pick .check { gap: .25rem; font-size: .875rem; }
   .transport .lab-actions { width: 100%; gap: .4rem; }

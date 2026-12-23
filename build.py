@@ -283,7 +283,7 @@ def has_event_details(sem):
 def show_line(sem):
     show = sem.get("show")
     if not show:
-        return f'<span class="show-date">{performers.season(sem["code"])}</span><span class="show-venue">確切日期未記錄</span>'
+        return '<span class="show-venue">確切日期未記錄</span>'
     time = f' <span>{e(show_value(show, "time"))}</span>' if show.get("time") else ""
     venue = f'<span class="show-venue">{e(show_value(show, "venue"))}</span>' if show.get("venue") else ""
     return (f'<span class="show-date"><time datetime="{e(show["date"])}">{fmt_date(show["date"])}</time>{time}</span>{venue}')
@@ -298,7 +298,7 @@ def archive_row(sem, root):
     return f"""    <li class="show-row">
       {videos_block(sem, root) if sem["videos"] else '<div class="videos"></div>'}
       <a class="show-info" href="{slug(sem)}/">
-        <strong>{e(sem["code"])}<small>{term_name(sem)}</small></strong>
+        <strong>{performers.season(sem["code"]).replace(" 年", " ")}<small>{e(sem["code"])}</small></strong>
         <span class="show-when">{show_line(sem)}</span>
         {songs}
         <span class="show-more"><span class="visually-hidden">{e(sem["code"])} 場次資訊</span><span aria-hidden="true">→</span></span>
@@ -371,7 +371,7 @@ def build_home():
     bare = "".join(f'<li><a href="{slug(s)}/">{e(s["code"])}</a></li>' for s in past if not has_event_details(s))
     bare = f"""
     <div class="bare-terms">
-      <p>學期代碼的 A 是上學期（秋季），B 是下學期（春季）。這幾個學期只找到課綱，沒有公開的曲目或錄影。</p>
+      <p>這幾個學期只找到課綱，沒有公開的曲目或錄影。</p>
       <ul>{bare}</ul>
     </div>""" if bare else ""
 
@@ -406,7 +406,10 @@ def build_home():
 <section class="section" id="archive" aria-labelledby="archive-h">
   <div class="wrap">
     <div class="section-head archive-head">
-      <h2 id="archive-h">歷屆演出</h2>
+      <div>
+        <h2 id="archive-h">歷屆演出</h2>
+        <p class="archive-note">學期代碼：114A 是 114 學年度上學期（秋季），113B 是 113 學年度下學期（春季）。</p>
+      </div>
       <form class="find" action="performers/" role="search">
         <input type="search" name="q" aria-label="搜尋曲名、姓名或樂器" placeholder="曲名、姓名或樂器" autocomplete="off">
         <button class="btn" type="submit">搜尋</button>
@@ -568,15 +571,13 @@ def stage(sem, root, details=None):
       <h2 id="program-h">演出曲目</h2>
       {program_list(sem, details)}
     </div>""" if pieces else ""
-    # 有專輯資料時專輯牆放在錄影下面，名單另成一區
     aside = ""
-    if albums := album_wall(sem.get("program") or {}, root, interactive=bool(details)):
-        aside = albums
-    elif sem.get("credits_by_role"):
+    if sem.get("credits_by_role"):
         aside = f"""<section class="stage-aside" aria-labelledby="credits-h">
       <h2 id="credits-h">演出名單</h2>
       {credit_list(sem)}
     </section>"""
+    aside += album_wall(sem.get("program") or {}, root, interactive=bool(details))
     label = 'aria-labelledby="program-h"' if pieces else 'aria-label="演出錄影"'
     return f"""<section class="concert-program" id="stage" {label}>
   <div class="wrap stage">
@@ -585,15 +586,6 @@ def stage(sem, root, details=None):
     {aside}
     </div>
     {setlist}
-  </div>
-</section>"""
-
-
-def credits_block(sem):
-    return f"""<section class="section tight credits" aria-labelledby="credits-h">
-  <div class="wrap">
-    <h2 id="credits-h">演出名單</h2>
-    {credit_list(sem)}
   </div>
 </section>"""
 
@@ -738,8 +730,6 @@ def build_semester(index):
     photo = sem.get("photo")
     if roles:
         actions.append('<a class="btn" href="#credits-h">看演出名單 <span aria-hidden="true">↓</span></a>')
-    if roles and details:
-        sections.append(credits_block(sem))
     if sem["status"] == "scheduled" and (query := show.get("map_query")):
         actions.append(ext(map_url(query), "地圖導航", "btn ext"))
     if sem["status"] == "scheduled" and (calendar := calendar_url(sem, title)):

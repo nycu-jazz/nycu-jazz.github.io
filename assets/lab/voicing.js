@@ -29,6 +29,7 @@ bindInputPanel($("[data-input]"), input);
 const typeSel = $("[data-v-type]");
 const rootSel = $("[data-v-root]");
 const qualSel = $("[data-v-quality]");
+const rangeSel = $("[data-p-range]");
 const typeNames = { "2-note": "兩個音", "3-note": "三個音", "4-note": "四個音（省略根音）", "2-hand-4-note": "雙手四個音" };
 typeSel.replaceChildren(...Object.entries(VOICINGS).map(([id, v]) => new Option(typeNames[id] ?? v.name, id)));
 rootSel.replaceChildren(...ROOT_CHOICES.map((r) => new Option(pcName(pcOf(r)), r)));
@@ -39,6 +40,7 @@ function setMode(next) {
   stopExample();
   mode = next;
   rootSel.parentElement.hidden = qualSel.parentElement.hidden = mode === "practice";
+  rangeSel.parentElement.hidden = mode !== "practice";
   task.midiHeld.clear();
   keyboard.clearMarks();
   keyboard.setSelected(null);
@@ -205,6 +207,13 @@ $("[data-v-251]").addEventListener("click", () => {
 
 const task = { rootPc: 0, quality: "maj7", type: "2-note", selected: new Set(), midiHeld: new Set(), right: 0, total: 0 };
 
+// 先從常用的三個根音練起，熟了再換全部
+const RANGES = {
+  basic: { roots: [0, 5, 7], qualities: ["maj7", "m7", "7"] },
+  all: { roots: [...Array(12).keys()], qualities: ["maj7", "m7", "7", "m7b5"] },
+};
+rangeSel.addEventListener("change", newTask);
+
 // 依題目的和弦拼出實際級數，例如半減七的 5 音要標成 ♭5。
 function taskGuide() {
   const { variants } = VOICINGS[task.type];
@@ -225,8 +234,12 @@ function newTask() {
   task.mistakes = 0;
   task.midiHeld.clear();
   task.type = typeSel.value; // 練習的 voicing 類型跟學習模式選的一樣
-  task.rootPc = Math.floor(Math.random() * 12);
-  task.quality = pick(["maj7", "m7", "7", "m7b5"]);
+  const { roots, qualities } = RANGES[rangeSel.value];
+  const last = chordSymbol(task.rootPc, task.quality);
+  do {
+    task.rootPc = pick(roots);
+    task.quality = pick(qualities);
+  } while (chordSymbol(task.rootPc, task.quality) === last); // 不連續出同一題
   task.selected.clear();
   updateSelection();
   keyboard.reveal(input.base, input.base + 10);
@@ -306,6 +319,7 @@ function check() {
   }
   $("[data-p-feedback]").textContent = msg;
   updateTaskScore();
+  $("[data-p-feedback]").scrollIntoView({ block: "nearest", behavior: "instant" });
 }
 
 function showAnswer() {
@@ -321,6 +335,7 @@ function showAnswer() {
   if (!task.selected.size) $("[data-p-selected]").textContent = "答案標在琴鍵上。";
   setPrimary(true);
   keyboard.showRows();
+  $("[data-p-feedback]").scrollIntoView({ block: "nearest", behavior: "instant" });
   playExample(notes.map((n) => n.midi), { dur: 1.6, roll: 0.015 });
 }
 

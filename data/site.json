@@ -312,12 +312,12 @@
       },
       "program": {
         "pieces": [
-          "Take The A Train",
+          "Take the A Train",
           "From The Start",
           "Beautiful Love",
           "Shadow of Smile",
           "Night and Day",
-          "My Favorite Thing",
+          {"title": "My Favorite Things", "listed_as": "My Favorite Thing"},
           "Wave",
           "Emily",
           {
@@ -476,7 +476,7 @@
             ]
           },
           {
-            "title": "Green Dolphin Street",
+            "title": "On Green Dolphin Street", "listed_as": "Green Dolphin Street",
             "cue": "約 32:00",
             "url": "https://www.youtube.com/watch?v=R2LrcKo4Uw0&t=1920s",
             "performers": [
@@ -557,12 +557,12 @@
       },
       "program": {
         "pieces": [
-          "The Girl From Ipanema",
-          "Fly Me To The Moon",
+          "The Girl from Ipanema",
+          "Fly Me to the Moon",
           "Misty",
           "Blue Bossa",
           "Howl’s Moving Castle",
-          "Afternoon In Paris",
+          "Afternoon in Paris",
           "Isn’t She Lovely",
           "Missin’ You",
           {
@@ -672,7 +672,7 @@
             ]
           },
           {
-            "title": "Fly me to the Moon",
+            "title": "Fly Me to the Moon",
             "url": "https://www.youtube.com/watch?v=2oEVDIHlyB0",
             "performers": [
               "林芷瑩",
@@ -682,7 +682,7 @@
             ]
           },
           {
-            "title": "Howl's Moving Castle",
+            "title": "Howl’s Moving Castle",
             "url": "https://www.youtube.com/watch?v=cK7gGIpV4hI",
             "performers": [
               "戴宸洋",
@@ -710,7 +710,7 @@
             ]
           },
           {
-            "title": "Someday my prince will come",
+            "title": "Someday My Prince Will Come",
             "url": "https://www.youtube.com/watch?v=gTQIlOlcnQE",
             "performers": [
               "江宜蓁",

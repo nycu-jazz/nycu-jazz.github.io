@@ -3,7 +3,7 @@
 
 import { unlock, drum, heardTime, now, strum, bassNote } from "./audio.js";
 import { bindCalibration, suggestedLatency } from "./calibration.js";
-import { bindKeyHints } from "./input.js";
+import { bindKeyHints, dimMidi, NO_MIDI } from "./input.js";
 import { pcOf, mod12, chordSymbol, voiceLead } from "./theory.js";
 
 const DATA = JSON.parse(document.getElementById("lab-data").textContent);
@@ -57,6 +57,7 @@ const ui = {
   svg: $("[data-r-svg]"),
   banner: $("[data-r-banner]"),
   combo: $("[data-r-combo]"),
+  map: $("[data-r-map]"),
   live: $("[data-r-live]"),
   result: $("[data-r-result]"),
   backing: $("[data-r-backing]"),
@@ -240,11 +241,13 @@ function drawScore(notes, bars, lanesForPlayer, preview = false) {
   // 寬螢幕把譜放大；座標仍用 150 高的邏輯單位
   const px = ui.view.clientWidth || 800;
   const scale = px >= 700 ? 1.32 : 1.08;
-  beatWidth = px >= 700 ? 80 : 56;
   const width = px / scale;
-  const showKey = px >= 500;
-  const gutter = showKey ? 130 : 102;
+  // 手機的聲部欄只放圖示，名稱看下面的鼓墊，空間留給音符
+  const wide = px >= 500;
+  const gutter = wide ? 130 : 30;
   layout = { width, hitX: Math.max(gutter + 18, Math.round(width * 0.18)) };
+  // 手機開始前把兩小節排進一個畫面，開始後放大間距方便跟
+  beatWidth = px >= 700 ? 80 : wide ? 56 : preview ? (width - layout.hitX) / 8 : 50;
   // 讓 SVG 左上角對齊外框，避免取整高度後置中產生半個像素的空隙。
   ui.svg.setAttribute("preserveAspectRatio", "xMinYMin meet");
   ui.svg.setAttribute("viewBox", `0 ${-TOP} ${width} ${HEIGHT + TOP}`);
@@ -326,9 +329,9 @@ function drawScore(notes, bars, lanesForPlayer, preview = false) {
     const row = el("g", { class: lanesForPlayer.includes(lane) ? "lane is-player" : "lane" }, fixedLayer);
     const path = $("path", ui.pads[lane]).getAttribute("d");
     el("path", { d: path, transform: `translate(3 ${Y[lane] - 8}) scale(.5)` }, row);
-    const name = el("text", { x: 26, y: Y[lane] + 4, class: "lane-name" }, row);
-    name.textContent = LANE_NAME[lane];
-    if (showKey) {
+    if (wide) {
+      const name = el("text", { x: 26, y: Y[lane] + 4, class: "lane-name" }, row);
+      name.textContent = LANE_NAME[lane];
       const key = el("text", { x: gutter - 5, y: Y[lane] + 4, class: "lane-key" }, row);
       key.textContent = shortLabel(keymap[lane]);
     }
@@ -429,6 +432,16 @@ function drawRest(parent, bar, ev, voice) {
     el("circle", { cx: x - 2, cy: yc - 4, r: 2.3, class: "rest" }, parent);
     el("path", { d: `M${x - 2} ${yc - 2.5} Q${x + 1} ${yc - 1} ${x + 4} ${yc - 6} L${x} ${yc + 8}`, class: "rest-line" }, parent);
   }
+}
+
+/** 手機練習時的兩小節總覽，目前打到的那一格會亮起來 */
+function drawMap(lanesForPlayer) {
+  const lanes = activeLanes();
+  ui.map.replaceChildren(...LANES.flatMap((lane) => Array.from({ length: pattern.bars * pattern.grid }, (_, cell) => {
+    const dot = document.createElement("i");
+    if (lanes[lane].includes(cell)) dot.className = lanesForPlayer.includes(lane) ? "is-player" : "is-auto";
+    return dot;
+  })));
 }
 
 /** 讓 beatPos 這一拍對準判定線 */
@@ -575,12 +588,15 @@ function frame() {
   const beatPos = (h - run.t0) / run.spb - COUNT_IN;
   place(beatPos);
 
+  const cells = pattern.bars * pattern.grid;
+  ui.map.style.setProperty("--cell", beatPos < 0 ? -1 : Math.floor((beatPos / 4) * pattern.grid) % cells);
+
   const beat = Math.max(-COUNT_IN, Math.floor(beatPos));
   if (run.lastBeat !== beat) {
     run.lastBeat = beat;
     const phase = beat < 0 ? `預備 ${beat + COUNT_IN + 1} / 4`
       : `${run.demo ? "示範" : "練習"}　${Math.min(run.bars, Math.floor(beat / 4) + 1)} / ${run.bars} 小節`;
-    ui.banner.textContent = `${phase} · 停止後可改節奏、按鍵與播放設定`;
+    ui.banner.textContent = `${phase} · ${run.settings.tempo} BPM · 停止後可改設定`;
   }
 
   const judgeNow = h - latency();
@@ -793,6 +809,11 @@ function showResult(r) {
 }
 
 function setRunning(on) {
+  // 手機練習時總覽直接取代停用的設定列，高度不變，按鈕才不會移位
+  if (on) {
+    drawMap(run?.lanes ?? playerLanes());
+    ui.map.style.minHeight = `${ui.map.parentElement.offsetHeight}px`;
+  }
   $(".drums").classList.toggle("running", on);
   ui.start.textContent = on ? "停止" : "開始";
   ui.start.classList.toggle("primary", !on);
@@ -863,6 +884,7 @@ function midiLane(note) {
   return "hihat";
 }
 
+dimMidi($("[data-r-midi]"));
 $("[data-r-midi]").addEventListener("click", async () => {
   unlock();
   const status = $("[data-r-midi-status]");
@@ -875,7 +897,7 @@ $("[data-r-midi]").addEventListener("click", async () => {
   };
   status.classList.remove("success");
   if (!navigator.requestMIDIAccess) {
-    report("這個瀏覽器不支援 MIDI，請改用 Chrome 或 Edge。");
+    report(NO_MIDI);
     return;
   }
   try {

@@ -129,7 +129,7 @@ function showQuestion() {
   const degrees = QUALITIES[rule.quality].degrees;
   const halfDiminished = rule.quality === "m7b5";
   const tones = (halfDiminished ? [1, 3, 5, 7] : [1, 3, 7]).map((k) => mod12(rootPc + degrees[k][0]));
-  $("[data-q-hint]").textContent = halfDiminished
+  $("[data-q-score]").textContent = halfDiminished
     ? "半減七和弦保留降五度音，延伸音隨音階改變。"
     : "先看和弦音。五度音和延伸音隨音階改變。";
   keyboard.mark({
@@ -137,13 +137,11 @@ function showQuestion() {
     root: rootPc,
     labels: Object.fromEntries(tones.map((pc) => [pc, degreeLabel(rootPc, rule.quality, pc)])),
   });
-  updateScore();
 }
 
 function answer(id, button) {
   if (quiz.answered) return;
   quiz.answered = true;
-  $("[data-q-hint]").textContent = "";
   const { rule, rootPc } = quiz.q;
   const exact = id === rule.answer;
   const okay = exact || (rule.also || []).includes(id);
@@ -177,6 +175,7 @@ function answer(id, button) {
   showScale(rootPc, rule.quality, rule.answer);
   playScaleOver(rootPc, rule.quality, DATA.scales[rule.answer].steps);
   updateScore();
+  feedback.scrollIntoView({ block: "nearest", behavior: "instant" });
 }
 
 function showScale(rootPc, quality, scaleId) {
@@ -191,9 +190,7 @@ function showScale(rootPc, quality, scaleId) {
 }
 
 function updateScore() {
-  $("[data-q-score]").textContent = quiz.total
-    ? `答對 ${quiz.right} / ${quiz.total} 題，目前連對 ${quiz.streak} 題`
-    : "";
+  $("[data-q-score]").textContent = `答對 ${quiz.right} / ${quiz.total} 題，目前連對 ${quiz.streak} 題`;
 }
 
 $("[data-q-next]").addEventListener("click", () => {
