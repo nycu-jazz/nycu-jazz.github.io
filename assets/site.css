@@ -628,8 +628,8 @@ ul, ol { padding: 0; list-style: none; }
 
 .archive-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1.5rem; }
 .archive-head a, .back-to-names { color: var(--brass); font-size: 1rem; }
-.find { display: flex; flex: 0 1 26rem; }
-.find input { flex: 1; min-width: 0; }
+.find { display: flex; flex-wrap: wrap; flex: 0 1 26rem; min-width: 0; }
+.find input { flex: 1 1 8rem; min-width: 0; }
 .find .btn { border-left: 0; }
 .find input, .roster-search input { min-height: 3rem; padding: 0.6rem 0.9rem; border: 1px solid var(--line-strong); border-radius: 0; background: var(--surface); color: inherit; font: inherit; }
 .find input::placeholder { color: var(--muted); opacity: 1; }
@@ -756,32 +756,35 @@ ul, ol { padding: 0; list-style: none; }
   :root { --display-weight: 300; }
   .hero { padding-block: 1.75rem 2.5rem; }
   .hero-layout { grid-template-columns: minmax(0, 1fr); }
-  .hero h1 { font-size: clamp(3.6rem, 18.5vw, 7rem); font-weight: 300; }
+  .hero h1 { font-size: min(18.5vw, 7rem); font-weight: 300; }
+  .event-day { font-size: min(3.25rem, 20vw); }
+  .event-actions .btn { flex-shrink: 1; }
   .tagline { margin-top: 1rem; }
   .hero .lede { margin-top: 0.35rem; }
   .concert-layout:has(.concert-visual) { grid-template-columns: minmax(0, 1fr); }
   .concert-hero:not(.compact) .concert-visual { grid-area: auto; }
-  .show-row { grid-template-columns: 7.5rem minmax(0, 1fr); align-items: start; gap: 0 1rem; }
+  .show-row { grid-template-columns: min(7.5rem, 30vw) minmax(0, 1fr); align-items: start; gap: 0 1rem; }
   .show-info { grid-template-columns: minmax(0, 1fr) auto; }
-  .show-info strong { font-size: 1.6rem; }
+  .show-info strong { font-size: 1.6rem; white-space: normal; }
   .show-when, .show-songs { grid-column: 1 / -1; grid-row: auto; }
+  .show-date time, .show-date > span { white-space: normal; }
   .show-more { grid-area: 1 / 2; }
   .show-row:not(:has(.video-card)) { grid-template-columns: minmax(0, 1fr); }
   .show-row > .videos:empty { display: none; }
   /* 第一行只有曲名和播放，第二行是演出者、曲譜、專輯 */
-  .pieces > li:has(.piece-row) { display: grid; grid-template-columns: 1fr auto; }
+  .pieces > li:has(.piece-row) { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(50%); }
   .piece-row { display: contents; }
   .piece-row .piece-head { grid-column: 1 / -1; padding-bottom: 0; }
   .piece-row .piece-name { padding-right: 0; }
-  .piece-sheets { position: static; grid-area: 2 / 2; transform: none; }
+  .piece-sheets { position: static; grid-area: 2 / 2; flex-wrap: wrap; justify-content: flex-end; transform: none; }
   .lineup-toggle { grid-area: 2 / 1; justify-self: start; margin-left: 3.05rem; }
   .pieces > li:has(.piece-row) .piece-performers { grid-column: 1 / -1; }
   /* 手機先看曲名和哪幾屆演過，搜尋後再列演出者 */
   .tune-key { display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem; color: var(--muted); font-size: 0.9375rem; }
   .tune-list { columns: 1; }
-  .roster-tools:not(.is-searching) ~ #tunes .tune-list > li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.15rem 0; border-top: 1px solid var(--line); }
-  .roster-tools:not(.is-searching) ~ #tunes h3 { flex: 1 1 8rem; font-size: 1rem; }
-  .roster-tools:not(.is-searching) ~ #tunes ul ul { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; max-width: 13.5rem; }
+  .roster-tools:not(.is-searching) ~ #tunes .tune-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.75rem; padding: 0.15rem 0; border-top: 1px solid var(--line); }
+  .roster-tools:not(.is-searching) ~ #tunes h3 { flex: 1 1 5.5rem; font-size: 1rem; }
+  .roster-tools:not(.is-searching) ~ #tunes ul ul { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; max-width: min(100%, 13.5rem); }
   .roster-tools:not(.is-searching) ~ #tunes li li a { position: relative; gap: 0.3rem; min-width: 2.75rem; padding: 0 0.35rem; border: 0; }
   .roster-tools:not(.is-searching) ~ #tunes li li a > span:not([class]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .roster-tools:not(.is-searching) ~ #tunes b { width: auto; font-size: 1rem; }
@@ -804,7 +807,6 @@ ul, ol { padding: 0; list-style: none; }
   .pager .wrap { gap: 0.5rem; }
 }
 
-@media (max-width: 22.5rem) { .show-row { grid-template-columns: 6rem minmax(0, 1fr); } }
 @media (pointer: coarse) { .musician { min-height: 2.75rem; } }
 /* 橫放的手機高度不夠，影片不固定 */
 @media (max-width: 64rem) and (max-height: 32rem) { .stage-player.is-playing { position: static; } }
