@@ -10,13 +10,15 @@
     for (var i = 0; i < links.length; i++) {
       var raw = links[i].getAttribute("href");
       if (/^([a-z]+:|\/\/|#)/i.test(raw)) continue;
-      var hashAt = raw.indexOf("#");
-      var path = hashAt === -1 ? raw : raw.slice(0, hashAt);
-      var hash = hashAt === -1 ? "" : raw.slice(hashAt);
+      var end = raw.search(/[?#]/);
+      var path = end === -1 ? raw : raw.slice(0, end);
+      var rest = end === -1 ? "" : raw.slice(end);
       if (path === "" || path.charAt(path.length - 1) === "/") {
-        links[i].setAttribute("href", path + "index.html" + hash);
+        links[i].setAttribute("href", path + "index.html" + rest);
       }
     }
+    var find = document.querySelector(".find");
+    if (find) find.setAttribute("action", find.getAttribute("action") + "index.html");
   }
 
   // file:// 缺少嵌入播放器需要的網站來源，保留原連結。
@@ -90,18 +92,18 @@
       if (!playing || event.origin !== YOUTUBE || event.source !== screen.firstElementChild?.contentWindow) return;
       let message;
       try { message = JSON.parse(event.data); } catch { return; }
-      if (message.event === "onError") return showNow("這支錄影無法在這裡播放。", playing.link);
+      if (message.event === "onError") return showNow("這支錄影無法在這裡播放。", pieceAt(playing.video, 0) || playing.link);
       const { videoData, currentTime } = message.info ?? {};
       if (videoData?.video_id && videoData.video_id !== playing.video) {
         playing.video = videoData.video_id;
         playing.start = 0;
       }
       // 跳到指定秒數前，播放器會先回報 0 秒
-      if (currentTime === undefined || currentTime < playing.start - 1) return;
+      if (currentTime === undefined || currentTime < playing.start) return;
       playing.start = 0;
       const piece = pieceAt(playing.video, currentTime);
       if (!piece || piece === playing.piece) return;
-      playing.piece = piece;
+      playing.piece = playing.link = piece;
       setCurrent(piece);
       showNow(`正在播放：${piece.querySelector(".piece-title").textContent}`, piece);
     });
@@ -237,6 +239,9 @@
   }
 })();
 
+// 搜尋結果要靠 JavaScript 篩選，沒有時不顯示首頁的搜尋框
+for (const form of document.querySelectorAll(".find")) form.hidden = false;
+
 const nameTools = document.querySelector(".roster-tools");
 if (nameTools) {
   const form = document.querySelector(".roster-search");
@@ -347,7 +352,9 @@ if (nameTools) {
     if (view === "people") next.set("view", view);
     if (term) next.set("term", term);
     const text = next.toString();
-    history.replaceState(null, "", location.pathname + (text ? `?${text}` : "") + location.hash);
+    // 看曲目時不留著某個人的錨點，重新整理才不會跳回演出者
+    const hash = view === "tunes" && !search.value.trim() ? "" : location.hash;
+    history.replaceState(null, "", location.pathname + (text ? `?${text}` : "") + hash);
   };
   search.addEventListener("input", () => { showPeople = false; update(); });
   form.addEventListener("submit", (event) => { event.preventDefault(); search.blur(); });
@@ -362,7 +369,16 @@ if (nameTools) {
       else link.removeAttribute("aria-current");
     }
   };
-  addEventListener("hashchange", mark);
+  addEventListener("hashchange", () => {
+    mark();
+    // 在這一頁直接換成某個人的連結時，切到演出者並清掉擋住他的條件
+    const link = document.querySelector(".name-list a[aria-current]");
+    if (!link || link.getClientRects().length) return;
+    view = "people";
+    if (![...document.querySelectorAll(".name-list li:not([hidden]) a[aria-current]")].length) search.value = term = "";
+    update();
+    document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  });
   mark();
   if (location.hash && view === "people") document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   // 開啟紀錄後列表會讓出右欄，被點的名字留在原來的高度。
@@ -394,6 +410,8 @@ if (nameTools) {
 // 手機上每首的編制先收成一行，曲目才看得完。桌機與沒有 JavaScript 時直接列出全部。
 const lineups = document.querySelectorAll(".piece-row + .piece-performers");
 if (lineups.length && matchMedia("(max-width: 43rem)").matches) {
+  const all = document.createElement("button");
+  const label = () => { all.textContent = [...lineups].some((lineup) => lineup.hidden) ? "展開全部演出者" : "收起全部演出者"; };
   for (const lineup of lineups) {
     const toggle = document.createElement("button");
     toggle.type = "button";
@@ -404,17 +422,16 @@ if (lineups.length && matchMedia("(max-width: 43rem)").matches) {
     toggle.addEventListener("click", () => {
       lineup.hidden = !lineup.hidden;
       toggle.setAttribute("aria-expanded", String(!lineup.hidden));
+      label();
     });
     lineup.before(toggle);
   }
-  const all = document.createElement("button");
   all.type = "button";
   all.className = "lineup-all";
-  all.textContent = "展開全部演出者";
+  label();
   all.addEventListener("click", () => {
     const open = [...lineups].some((lineup) => lineup.hidden);
     for (const toggle of document.querySelectorAll(".lineup-toggle")) if ((toggle.getAttribute("aria-expanded") === "true") !== open) toggle.click();
-    all.textContent = open ? "收起全部演出者" : "展開全部演出者";
   });
   document.querySelector("#program-h").after(all);
 }

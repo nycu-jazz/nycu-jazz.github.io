@@ -110,16 +110,6 @@ ul, ol { padding: 0; list-style: none; }
 .latin { font-family: var(--latin); }
 .label { color: var(--brass); font-size: 0.9375rem; font-weight: 500; letter-spacing: 0.06em; }
 
-/* ---------- 小標籤：襯線斜體英文，全站的第二個聲部 ---------- */
-
-.eyebrow {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 1rem;
-  color: var(--brass);
-  letter-spacing: 0.01em;
-}
-
 /* ---------- 頁首 ---------- */
 
 .site-header {
@@ -557,7 +547,6 @@ ul, ol { padding: 0; list-style: none; }
   line-height: 1.25;
   letter-spacing: 0.02em;
 }
-.split > h2 .eyebrow { display: block; margin-bottom: 0.35rem; font-size: 1rem; letter-spacing: 0.01em; }
 .section.tight { padding-block: clamp(3rem, 7vw, 5rem); }
 
 
@@ -767,7 +756,8 @@ ul, ol { padding: 0; list-style: none; }
   .show-info { grid-template-columns: minmax(0, 1fr) auto; }
   .show-info strong { font-size: 1.6rem; white-space: normal; }
   .show-when, .show-songs { grid-column: 1 / -1; grid-row: auto; }
-  .show-date time, .show-date > span { white-space: normal; }
+  .show-date time, .show-date > span { display: inline-block; white-space: normal; }
+  .musician { white-space: normal; }
   .show-more { grid-area: 1 / 2; }
   .show-row:not(:has(.video-card)) { grid-template-columns: minmax(0, 1fr); }
   .show-row > .videos:empty { display: none; }

@@ -410,7 +410,7 @@ def build_home():
         <h2 id="archive-h">歷屆演出</h2>
         <p class="archive-note">學期代碼：114A 是 114 學年度上學期（秋季），113B 是 113 學年度下學期（春季）。</p>
       </div>
-      <form class="find" action="performers/" role="search">
+      <form class="find" action="performers/" role="search" hidden>
         <input type="search" name="q" aria-label="搜尋曲名、姓名或樂器" placeholder="曲名、姓名或樂器" autocomplete="off">
         <button class="btn" type="submit">搜尋</button>
       </form>
@@ -466,9 +466,9 @@ def fact(label, value):
     return f'<div class="fact"><dt>{e(label)}</dt><dd>{e(value)}</dd></div>'
 
 
-def split(heading, inner, hid, layout="split"):
+def split(heading, inner, hid):
     return f"""<section class="section tight" aria-labelledby="{hid}">
-  <div class="wrap {layout}">
+  <div class="wrap split">
     <h2 id="{hid}">{heading}</h2>
     <div>
 {inner}
