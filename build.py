@@ -28,8 +28,7 @@ LAB = json.loads((ROOT / "data" / "lab.json").read_text(encoding="utf-8"))
 WEEKDAYS = "一二三四五六日"
 STATUSES = ("performed", "scheduled", "syllabus")
 FONTS = (
-    "https://fonts.googleapis.com/css2?family=Noticia+Text:ital@1"
-    "&family=Noto+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@300;400;500&family=Raleway:wght@200;300&display=swap"
+    "https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@300;400;500&family=Raleway:wght@200;300;400&display=swap"
 )
 
 e = escape

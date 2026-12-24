@@ -372,11 +372,15 @@ if (nameTools) {
   addEventListener("hashchange", () => {
     mark();
     // 在這一頁直接換成某個人的連結時，切到演出者並清掉擋住他的條件
-    const link = document.querySelector(".name-list a[aria-current]");
-    if (!link || link.getClientRects().length) return;
+    const links = location.hash === "#names" ? [document.querySelector("#names")] : [...document.querySelectorAll(".name-list a[aria-current]")];
+    const visible = () => links.some((link) => link.getClientRects().length);
+    if (!links.length || visible()) return;
     view = "people";
-    if (![...document.querySelectorAll(".name-list li:not([hidden]) a[aria-current]")].length) search.value = term = "";
     update();
+    if (!visible()) {
+      search.value = term = "";
+      update();
+    }
     document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   });
   mark();
