@@ -71,8 +71,7 @@ def dialog():
 def sheet_buttons(slug, title):
     title = escape(title)
     return (f'<span class="piece-sheets">'
-            f'<button type="button" class="viewer-trigger score-trigger" data-image="score-{slug}" aria-haspopup="dialog" aria-label="{title} · 曲譜">曲譜</button>'
-            f'<button type="button" class="viewer-trigger album-trigger" data-image="cover-{slug}" aria-haspopup="dialog" aria-label="{title} · 專輯">專輯</button></span>')
+            f'<button type="button" class="viewer-trigger score-trigger" data-image="score-{slug}" aria-haspopup="dialog" aria-label="{title} · 曲譜・專輯">曲譜・專輯</button></span>')
 
 
 def render(program, details, root, semester):

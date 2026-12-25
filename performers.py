@@ -158,7 +158,10 @@ def render(semesters):
   </div>
   <section id="tunes" aria-labelledby="tunes-h">
     <h2 id="tunes-h">曲目</h2>
-    <p class="tune-key"><span class="play-mark" aria-hidden="true"></span>有錄影，點學期直接播放</p>
+    <div class="tune-key" hidden>
+      <p><span class="play-mark" aria-hidden="true"></span>有錄影，點學期直接播放</p>
+      <button type="button">列出演出者</button>
+    </div>
     <ul class="tune-list">
 {chr(10).join(tune_item(tune) for tune in tunes)}
     </ul>

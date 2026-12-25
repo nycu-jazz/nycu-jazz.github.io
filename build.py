@@ -260,10 +260,6 @@ def cue_seconds(cue):
     return int(m.group(1) or 0) * 3600 + int(m.group(2)) * 60 + int(m.group(3)) if m else None
 
 
-def piece_title(piece):
-    return piece if isinstance(piece, str) else piece["title"]
-
-
 def term_performers(sem):
     return [name for name, terms in performers.collect(SEMESTERS).items() if sem["code"] in terms]
 
@@ -289,17 +285,13 @@ def show_line(sem):
 
 
 def archive_row(sem, root):
-    pieces = [piece_title(piece) for piece in (sem.get("program") or {}).get("pieces", [])]
-    songs = ""
-    if pieces:
-        songs = (f'<span class="show-songs"><b>{len(pieces)} 首</b> '
-                 f'<span class="latin">{e("、".join(pieces))}</span></span>')
+    pieces = (sem.get("program") or {}).get("pieces", [])
+    count = f"・{len(pieces)} 首曲目" if pieces else ""
     return f"""    <li class="show-row">
       {videos_block(sem, root) if sem["videos"] else '<div class="videos"></div>'}
       <a class="show-info" href="{slug(sem)}/">
-        <strong>{performers.season(sem["code"]).replace(" 年", " ")}<small>{e(sem["code"])}</small></strong>
+        <strong>{performers.season(sem["code"]).replace(" 年", " ")}<small>{e(sem["code"])}{count}</small></strong>
         <span class="show-when">{show_line(sem)}</span>
-        {songs}
         <span class="show-more"><span class="visually-hidden">{e(sem["code"])} 場次資訊</span><span aria-hidden="true">→</span></span>
       </a>
     </li>"""
@@ -361,13 +353,13 @@ def build_home():
         has_credits = event.get("credits_by_role") or any(isinstance(piece, dict) and piece.get("performers") for piece in program)
         primary_label = "看曲目與演出者" if has_credits else "看曲目"
     elif event.get("course"):
-        primary_label = f"看 {event['code']} 課程與演出"
+        primary_label = f"看 {event['code']} 課程"
     calendar = calendar_url(event, "陽明交大爵士期末成果發表") if event["status"] == "scheduled" else ""
     calendar = ext(calendar, "加入日曆", "btn ext") if calendar else ""
     latest_term = by_code(SITE["latest_show"])
     past = [s for s in SEMESTERS if s["status"] != "scheduled"]
     archive = "\n".join(archive_row(s, root) for s in past if has_event_details(s) and s is not latest_term)
-    bare = "".join(f'<li><a href="{slug(s)}/">{e(s["code"])}</a></li>' for s in past if not has_event_details(s))
+    bare = "".join(f'<li><a href="{slug(s)}/">{performers.season(s["code"]).replace(" 年", " ")}<small>{e(s["code"])}</small></a></li>' for s in past if not has_event_details(s))
     bare = f"""
     <div class="bare-terms">
       <p>這幾個學期只找到課綱，沒有公開的曲目或錄影。</p>
@@ -381,7 +373,7 @@ def build_home():
         "到了學期後段，大家分組挑自己想演的爵士標準曲，準備期末上台。"
     )
     labs = "\n".join(
-        f'<li><a href="lab/{e(c["slug"])}/"><b>{e(c["title"])}<small>{e(c.get("status", ""))}</small></b><span>{e(c["desc"])}</span></a></li>'
+        f'<li><a href="lab/{e(c["slug"])}/"><b>{e(c["title"])}<small>{e(c.get("status", ""))}</small></b></a></li>'
         for c in LAB["cards"] if not c.get("wip")
     )
     latest = latest_show(latest_term, root)
@@ -405,10 +397,7 @@ def build_home():
 <section class="section" id="archive" aria-labelledby="archive-h">
   <div class="wrap">
     <div class="section-head archive-head">
-      <div>
-        <h2 id="archive-h">歷屆演出</h2>
-        <p class="archive-note">學期代碼：114A 是 114 學年度上學期（秋季），113B 是 113 學年度下學期（春季）。</p>
-      </div>
+      <h2 id="archive-h">歷屆演出</h2>
       <form class="find" action="performers/" role="search" hidden>
         <input type="search" name="q" aria-label="搜尋曲名、姓名或樂器" placeholder="曲名、姓名或樂器" autocomplete="off">
         <button class="btn" type="submit">搜尋</button>

@@ -267,6 +267,13 @@ if (nameTools) {
   let view = params.get("view") === "people" || location.hash.startsWith("#p-") || location.hash === "#names" ? "people" : "tunes";
   search.value = params.get("q") || "";
   nameTools.hidden = false;
+  // 曲目先只列哪幾屆演過，要比較陣容時再列出姓名。搜尋結果一律列出。
+  const tuneKey = sections.tunes.querySelector(".tune-key");
+  const listPlayers = tuneKey.querySelector("button");
+  tuneKey.hidden = false;
+  listPlayers.addEventListener("click", () => {
+    listPlayers.textContent = nameTools.classList.toggle("with-players") ? "收起演出者" : "列出演出者";
+  });
   form.hidden = false;
 
   // 直引號也找得到彎引號的曲名，é 打成 e 也可以
