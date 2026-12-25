@@ -4,6 +4,14 @@
 import { midiName } from "./theory.js";
 import { unlock } from "./audio.js";
 
+// 觸控裝置也能接實體鍵盤，第一次按鍵後顯示按鍵提示。
+export function bindKeyHints() {
+  if (!matchMedia("(hover: none), (pointer: coarse)").matches || matchMedia("(any-pointer: fine)").matches) return;
+  const stage = document.querySelector(".lab-stage");
+  stage.classList.add("touch-only");
+  window.addEventListener("keydown", () => stage.classList.remove("touch-only"), { once: true });
+}
+
 // 用 e.code（實體按鍵位置），不受注音、英文輸入法影響
 const QWERTY = {
   KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7,
@@ -102,25 +110,70 @@ export class NoteInput {
   status() {
     const midiText = {
       undefined: "",
-      ok: `已連接：${(this.midiNames || []).join("、")}`,
-      none: "沒有偵測到 MIDI 鍵盤，插上後會自動連接",
-      unsupported: "這個瀏覽器不支援 MIDI，請改用 Chrome 或 Edge",
-      denied: "沒有取得 MIDI 權限，請在網址列的網站設定裡允許",
+      ok: `已連接：${(this.midiNames || []).join("、")}。`,
+      none: "沒有偵測到 MIDI 鍵盤，插上後會自動連接。",
+      unsupported: NO_MIDI,
+      denied: "沒有取得 MIDI 權限，請在網址列的網站設定裡允許。",
     }[this.midiState];
     this.onStatus?.({ octave: midiName(this.base), midi: midiText, midiState: this.midiState });
   }
 }
 
+/** iPhone 和 iPad 換瀏覽器也沒有 Web MIDI，不能建議改用 Chrome。 */
+const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+export const NO_MIDI = apple
+  ? "iPhone 和 iPad 不能連接 MIDI。可以直接點畫面練習，或改用電腦。"
+  : "這個瀏覽器不支援 MIDI，請改用 Chrome 或 Edge。";
+/** 不支援時按鈕仍可按、會說明原因，但不搶眼 */
+export const dimMidi = (button) => button?.classList.toggle("quiet", !navigator.requestMIDIAccess);
+
 /** 頁面上共用的輸入說明列：顯示目前八度、MIDI 狀態，並綁定「連接 MIDI」按鈕 */
 export function bindInputPanel(panel, input) {
+  bindKeyHints();
   const octave = panel.querySelector("[data-octave]");
   const midi = panel.querySelector("[data-midi-status]");
   const btn = panel.querySelector("[data-midi-connect]");
   input.onStatus = ({ octave: o, midi: text, midiState }) => {
     if (octave) octave.textContent = o;
-    if (midi) midi.textContent = text;
+    if (midi) {
+      const changed = midi.textContent !== text;
+      midi.classList.toggle("success", midiState === "ok");
+      midi.textContent = text;
+      if (changed && text && document.activeElement === btn) {
+        midi.scrollIntoView({ block: "nearest", behavior: "instant" });
+      }
+    }
     if (btn) btn.hidden = midiState === "ok";
   };
+  dimMidi(btn);
   btn?.addEventListener("click", () => input.connectMidi());
   input.status();
+}
+
+/** 分頁共用一個 Tab 停駐點，方向鍵切換並顯示對應面板。 */
+export function bindModes(onChange) {
+  const tabs = [...document.querySelectorAll("[data-mode]")];
+  function select(tab) {
+    for (const button of tabs) {
+      const active = button === tab;
+      button.tabIndex = active ? 0 : -1;
+      button.setAttribute("aria-selected", active);
+      document.getElementById(button.getAttribute("aria-controls")).hidden = !active;
+    }
+    onChange(tab.dataset.mode);
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => {
+      if (tab.tabIndex !== 0) select(tab);
+    });
+    tab.addEventListener("keydown", (event) => {
+      const index = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tabs.length - 1 }[event.key];
+      if (index === undefined) return;
+      event.preventDefault();
+      const next = tabs[(index + tabs.length) % tabs.length];
+      next.focus();
+      if (next !== tab) select(next);
+    });
+  });
+  select(tabs[0]);
 }
