@@ -784,12 +784,15 @@ ul, ol { padding: 0; list-style: none; }
   .brand { letter-spacing: 0.1em; font-size: 0.9375rem; }
   :root { --header-height: 3.25rem; }
   .site-header .wrap { flex-wrap: wrap; gap: 0 0.75rem; min-height: 3.25rem; }
-  .nav { gap: 0; margin-right: -0.5rem; }
-  .nav a { padding-inline: 0.5rem; letter-spacing: 0; font-size: 0.875rem; box-shadow: none; }
-  .nav a[aria-current="page"] { background: linear-gradient(var(--brass), var(--brass)) 50% 100% / calc(100% - 1rem) 2px no-repeat; box-shadow: none; }
+  .nav { --pad: 0.5rem; gap: 0; margin-inline: calc(var(--pad) * -1); }
+  .nav a { padding-inline: var(--pad); letter-spacing: 0; font-size: 0.875rem; box-shadow: none; }
+  .nav a[aria-current="page"] { background: linear-gradient(var(--brass), var(--brass)) 50% 100% / calc(100% - 2 * var(--pad)) 2px no-repeat; box-shadow: none; }
   .credit-row { grid-template-columns: 6.25rem minmax(0, 1fr); gap: 0.3rem 0.6rem; }
   .pager .wrap { gap: 0.5rem; }
 }
+@media (max-width: 24rem) { .nav { --pad: 0.4rem; } }
+/* 最窄的手機導覽自成一行，固定在頁首下方的搜尋列和影片跟著下移 */
+@media (max-width: 22.4rem) { :root { --header-height: 4.45rem; } }
 
 @media (pointer: coarse) { .musician { min-height: 2.75rem; } }
 /* 橫放的手機高度不夠，影片不固定 */
