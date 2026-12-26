@@ -496,10 +496,8 @@ def program_list(sem, details=None):
                 data += f' data-video="{video.group(1)}"'
                 if not recording.get("id") and recording.get("list"):
                     data += f' data-list="{e(recording["list"])}"'  # 播完接著播下一首
-            time = f'<span class="piece-time">{e(cue)}</span>' if cue else ""
             head = (f'<a class="piece-head" href="{e(url)}" target="_blank" rel="noopener" data-piece{data}>{number_html}{title}'
-                    f'<span class="piece-play">{time}<span class="play-mark" aria-hidden="true"></span>'
-                    f'<span class="visually-hidden">播放</span></span></a>')
+                    f'<span class="visually-hidden">播放</span></a>')
         else:
             head = f'<div class="piece-head">{number_html}{title}</div>'
         lineup = ""

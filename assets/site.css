@@ -488,23 +488,20 @@ ul, ol { padding: 0; list-style: none; }
 .piece-number { flex: none; width: 1.6rem; color: var(--paper-accent); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
 .piece-title { flex: 1; min-width: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 @media (hover: hover) {
-  a.piece-head:hover .piece-title { text-decoration: underline; text-underline-offset: 0.2em; }
-  a.piece-head:hover .play-mark { background: var(--paper-ink); border-color: var(--paper-ink); color: var(--paper-card); }
+  a.piece-head:hover .piece-title { text-decoration-color: currentColor; }
 }
 .piece-name { flex: 1; display: grid; min-width: 0; line-height: 1.35; }
 .piece-name small { color: var(--paper-muted); font-size: 0.9375rem; }
 /* 曲名在左，曲譜與專輯在播放鍵左邊 */
 .piece-row { position: relative; }
 .piece-row .piece-name { padding-right: 6.25rem; }
-.piece-sheets { position: absolute; top: 50%; right: 2.95rem; display: flex; transform: translateY(-50%); }
+.piece-sheets { position: absolute; top: 50%; right: 0.2rem; display: flex; transform: translateY(-50%); }
 .piece-sheets button { min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.4rem; border: 0; background: none; color: var(--paper-accent); font: inherit; font-size: 0.9375rem; text-decoration: underline; text-decoration-color: var(--paper-line); text-underline-offset: 0.25em; cursor: pointer; }
 .piece-sheets button:hover { color: var(--paper-ink); text-decoration-color: currentColor; }
 .lineup-all { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--paper-accent); font: inherit; font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
-.piece-play { flex: none; display: flex; align-items: center; gap: 0.6rem; color: var(--paper-accent); }
-.piece-time { font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
-.play-mark { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid currentColor; border-radius: 50%; }
-.play-mark::after { content: ""; margin-left: 0.15rem; border-style: solid; border-width: 0.3rem 0 0.3rem 0.5rem; border-color: transparent transparent transparent currentColor; }
-.piece-head[aria-current] .play-mark { background: var(--paper-ink); border-color: var(--paper-ink); color: var(--paper-card); }
+/* 底線表示有錄影，點了直接播放 */
+a.piece-head .piece-title, .has-video :is(b, .latin) { text-decoration: underline 1px var(--paper-accent); text-underline-offset: 0.25em; }
+.has-video :is(b, .latin) { text-decoration-color: currentColor; }
 .piece-head[aria-current] { background: var(--paper-card); box-shadow: inset 3px 0 0 var(--paper-accent); }
 .piece-performers { display: flex; flex-wrap: wrap; gap: 0 0.8rem; padding: 0 0.6rem 0.15rem; color: var(--paper-muted); font-size: 1rem; }
 .piece-performers > span { display: inline-flex; align-items: center; gap: 0.3rem; }
@@ -624,10 +621,8 @@ ul, ol { padding: 0; list-style: none; }
 .roster > section > h2 { margin-top: 2rem; font-size: clamp(1.5rem, 2.8vw, 2rem); font-weight: 400; }
 .roster-tools:not([hidden]):not(.is-searching) ~ section > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .tune-key { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; margin-top: 0.75rem; color: var(--muted); font-size: 0.9375rem; }
-.tune-key p { display: flex; align-items: center; gap: 0.5rem; }
 .tune-key button { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--brass); font: inherit; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
 .is-searching ~ #tunes .tune-key { display: none; }
-.tune-key .play-mark { width: auto; height: auto; border: 0; color: var(--brass); }
 .tune-list { columns: 2; column-gap: clamp(2rem, 5vw, 4rem); margin-top: 1rem; }
 .tune-list > li { break-inside: avoid; padding-bottom: 1.1rem; }
 .tune-list h3 { font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
@@ -638,8 +633,6 @@ ul, ol { padding: 0; list-style: none; }
 @media (min-width: 60rem) { .is-single .tune-list ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(2rem, 5vw, 4rem); } }
 .tune-list b { flex: none; width: 3.2rem; color: var(--brass); font: 400 1.125rem var(--display); font-variant-numeric: lining-nums; }
 .tune-list li a > span:not([class]) { flex: 1; color: var(--muted); font-size: 0.9375rem; }
-.tune-list .play-mark, .profile .play-mark { flex: none; color: var(--brass); }
-.tune-list a:hover .play-mark, .profile a:hover .play-mark { background: var(--brass); border-color: var(--brass); color: #000; }
 /* 平常先看曲名和哪幾屆演過。搜尋或按「列出演出者」時才列姓名；沒有 JavaScript 時全部列出 */
 .roster-tools:not([hidden], .is-searching, .with-players) ~ #tunes .tune-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.75rem; padding: 0.15rem 0; border-top: 1px solid var(--line); }
 .roster-tools:not([hidden], .is-searching, .with-players) ~ #tunes h3 { flex: 1 1 5.5rem; font-size: 1rem; }
@@ -647,8 +640,6 @@ ul, ol { padding: 0; list-style: none; }
 .roster-tools:not([hidden], .is-searching, .with-players) ~ #tunes li li a { position: relative; gap: 0.3rem; min-width: 2.75rem; padding: 0 0.35rem; border: 0; }
 .roster-tools:not([hidden], .is-searching, .with-players) ~ #tunes li li a > span:not([class]) { display: none; }
 .roster-tools:not([hidden], .is-searching, .with-players) ~ #tunes b { width: auto; font-size: 1rem; }
-.roster-tools:not([hidden], .is-searching, .with-players) ~ #tunes .play-mark { width: auto; height: auto; border: 0; background: none; }
-.roster-tools:not([hidden], .is-searching, .with-players) ~ #tunes a:hover .play-mark { background: none; color: inherit; }
 .roster-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(2rem, 5vw, 4rem); align-items: start; margin-top: 1.75rem; }
 .roster-search { position: sticky; top: var(--header-height); z-index: 4; margin: 1rem calc(var(--gutter) * -1) 0; padding: 0.5rem var(--gutter); background: var(--bg); }
 .roster-search input { width: 100%; }

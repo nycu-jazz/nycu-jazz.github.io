@@ -102,7 +102,6 @@ function show(view, slug) {
   (isAlbum ? albumScroll : scorePages).replaceChildren(template.content.cloneNode(true));
   viewer.setAttribute('aria-label', `${tunes[index].title} · ${isAlbum ? '專輯' : '曲譜'}`);
   viewer.querySelector('.viewer-title').textContent = tunes[index].title;
-  for (const tab of viewer.querySelectorAll('[data-view]')) tab.setAttribute('aria-pressed', String(tab.dataset.view === view));
   viewer.querySelector('[data-step="-1"]').disabled = index === 0;
   viewer.querySelector('[data-step="1"]').disabled = index === tunes.length - 1;
   pinch = undefined;
@@ -121,7 +120,6 @@ document.addEventListener('click', (event) => {
   const [view, slug] = trigger.dataset.image.split(/-(.*)/);
   show(view, slug).focus({ preventScroll: true });
 });
-for (const tab of viewer.querySelectorAll('[data-view]')) tab.addEventListener('click', () => show(tab.dataset.view, tunes[shown.index].slug));
 for (const step of viewer.querySelectorAll('[data-step]')) {
   step.addEventListener('click', () => {
     show(shown.view, tunes[shown.index + Number(step.dataset.step)].slug);

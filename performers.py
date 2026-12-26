@@ -53,9 +53,9 @@ def tune_item(tune):
     for code, number, url, playable, names in tune["versions"]:
         # 同一屆演了兩次時，標出是第幾首
         turn = f"<em>第 {number} 首</em>" if codes.count(code) > 1 else ""
-        mark = '<span class="play-mark" aria-hidden="true"></span><span class="visually-hidden">播放</span>' if playable else ""
+        mark = '<span class="visually-hidden">播放</span>' if playable else ""
         people = f"<span>{escape('、'.join(names))}</span>" if names else "<span>未註明演出者</span>"
-        versions.append(f'<li data-term="{escape(code)}"><a href="{url}"><b>{escape(code)}</b>{turn}{people}{mark}</a></li>')
+        versions.append(f'<li data-term="{escape(code)}"><a href="{url}"{' class="has-video"' if playable else ""}><b>{escape(code)}</b>{turn}{people}{mark}</a></li>')
     # 節目單上的寫法也找得到
     search = " ".join([tune["title"], *sorted(tune["listed"])]).strip().lower()
     return (f'<li data-title="{escape(search)}"><h3 class="latin">{escape(tune["title"])}</h3>'
@@ -108,9 +108,9 @@ def render(semesters):
             url = f"../{code.lower()}/"
             songs = []
             for link_url, playable, title, instrument in tracks:
-                mark = '<span class="play-mark" aria-hidden="true"></span><span class="visually-hidden">播放</span>' if playable else ""
+                mark = '<span class="visually-hidden">播放</span>' if playable else ""
                 part = f"<small>{escape(instrument)}</small>" if instrument else ""
-                songs.append(f'<li><a href="{link_url}"><span class="latin">{escape(title)}</span>{part}{mark}</a></li>')
+                songs.append(f'<li><a href="{link_url}"{' class="has-video"' if playable else ""}><span class="latin">{escape(title)}</span>{part}{mark}</a></li>')
             if not songs:
                 songs.append(f'<li><a href="{url}#credits-h">列在整場名單，未註明曲目</a></li>')
             day = f'<time datetime="{dates[code]}">{dates[code].replace("-", "/")}</time>' if dates[code] else ""
@@ -159,7 +159,7 @@ def render(semesters):
   <section id="tunes" aria-labelledby="tunes-h">
     <h2 id="tunes-h">曲目</h2>
     <div class="tune-key" hidden>
-      <p><span class="play-mark" aria-hidden="true"></span>有錄影，點學期直接播放</p>
+      <p>有底線的學期有錄影，點了直接播放</p>
       <button type="button">列出演出者</button>
     </div>
     <ul class="tune-list">

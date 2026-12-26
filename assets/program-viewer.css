@@ -13,20 +13,22 @@ html:has(.score-dialog[open]), body:has(.score-dialog[open]) { overflow: hidden;
 .score-page img { display: block; width: 100%; height: auto; user-select: none; }
 .viewer-bar { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); background: #0c0b09f2; border-bottom: 1px solid #3b362d; }
 .viewer-title { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: 17px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.viewer-tabs { display: flex; border: 1px solid #777; }
-.viewer-tabs button, .viewer-steps button { min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: #fff; font: 15px/1 var(--body); cursor: pointer; }
-.viewer-tabs [aria-pressed="true"] { background: var(--brass); color: #000; }
+.viewer-steps button { min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: #fff; font: 15px/1 var(--body); cursor: pointer; }
 .viewer-steps { position: absolute; z-index: 2; bottom: max(10px, env(safe-area-inset-bottom)); left: max(10px, env(safe-area-inset-left)); display: flex; border: 1px solid #777; background: #171717f2; }
 .viewer-steps button + button { border-left: 1px solid #777; }
 .viewer-steps button:disabled { color: #999; cursor: default; }
 .viewer-bar button:focus-visible, .viewer-steps button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .score-close { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid #777; background: #171717e8; color: #fff; font: 28px/1 Arial, sans-serif; cursor: pointer; }
-.score-zoom { position: absolute; z-index: 1; display: flex; bottom: max(10px, env(safe-area-inset-bottom)); right: max(10px, env(safe-area-inset-right)); border: 1px solid #777; background: #171717f2; }
-.score-zoom button { min-width: 44px; height: 44px; padding: 0 10px; border: 0; background: transparent; color: #fff; font: 21px/1 Arial, sans-serif; cursor: pointer; }
+.score-zoom { position: absolute; z-index: 1; display: flex; bottom: max(10px, env(safe-area-inset-bottom)); right: max(10px, env(safe-area-inset-right)); border: 1px solid #777; border-radius: 24px; background: #171717e8; }
+.score-zoom button { min-width: 44px; height: 44px; padding: 0 10px; border: 0; border-radius: 22px; background: transparent; color: #fff; font: 21px/1 Arial, sans-serif; cursor: pointer; }
 .score-zoom [data-zoom="reset"] { min-width: 56px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .score-zoom button:disabled { color: #aaa; cursor: default; }
 .score-zoom button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .score-dialog[data-mode="album"] .score-scroll, .score-dialog[data-mode="album"] .score-zoom { display: none; }
+/* 曲譜佔滿畫面，只留關閉和縮放 */
+.score-dialog[data-mode="score"] { --viewer-top: 0px; --viewer-bottom: 0px; }
+.score-dialog[data-mode="score"] :is(.viewer-title, .viewer-steps) { display: none; }
+.score-dialog[data-mode="score"] .viewer-bar { left: auto; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 0; border: 0; background: none; }
 .album-scroll { position: absolute; inset: var(--viewer-top) 0 var(--viewer-bottom); overflow: auto; overscroll-behavior: contain; }
 .album-view { box-sizing: border-box; width: min(100%, 860px); min-height: 100%; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: center; align-items: center; gap: 24px; }
 .album-view img { display: block; width: 100%; height: auto; max-height: 65dvh; object-fit: contain; }

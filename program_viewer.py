@@ -48,10 +48,6 @@ def dialog():
     return '''<dialog class="score-dialog" id="score-dialog" aria-label="圖片預覽">
   <div class="viewer-bar">
     <h2 class="viewer-title latin" aria-live="polite"></h2>
-    <div class="viewer-tabs" role="group" aria-label="檢視內容">
-      <button type="button" data-view="score">曲譜</button>
-      <button type="button" data-view="cover">專輯</button>
-    </div>
     <form method="dialog"><button class="score-close" aria-label="關閉預覽">×</button></form>
   </div>
   <div class="viewer-steps" role="group" aria-label="切換曲目">
@@ -71,7 +67,8 @@ def dialog():
 def sheet_buttons(slug, title):
     title = escape(title)
     return (f'<span class="piece-sheets">'
-            f'<button type="button" class="viewer-trigger score-trigger" data-image="score-{slug}" aria-haspopup="dialog" aria-label="{title} · 曲譜・專輯">曲譜・專輯</button></span>')
+            f'<button type="button" class="viewer-trigger score-trigger" data-image="score-{slug}" aria-haspopup="dialog" aria-label="{title} · 曲譜">曲譜</button>'
+            f'<button type="button" class="viewer-trigger album-trigger" data-image="cover-{slug}" aria-haspopup="dialog" aria-label="{title} · 專輯">專輯</button></span>')
 
 
 def render(program, details, root, semester):
