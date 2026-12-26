@@ -492,7 +492,7 @@ ul, ol { padding: 0; list-style: none; }
 }
 .piece-name { flex: 1; display: grid; min-width: 0; line-height: 1.35; }
 .piece-name small { color: var(--paper-muted); font-size: 0.9375rem; }
-/* 曲名在左，曲譜與專輯在播放鍵左邊 */
+/* 曲名在左，曲譜與專輯在右 */
 .piece-row { position: relative; }
 .piece-row .piece-name { padding-right: 6.25rem; }
 .piece-sheets { position: absolute; top: 50%; right: 0.2rem; display: flex; transform: translateY(-50%); }
@@ -500,7 +500,7 @@ ul, ol { padding: 0; list-style: none; }
 .piece-sheets button:hover { color: var(--paper-ink); text-decoration-color: currentColor; }
 .lineup-all { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--paper-accent); font: inherit; font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
 /* 底線表示有錄影，點了直接播放 */
-a.piece-head .piece-title, .has-video :is(b, .latin) { text-decoration: underline 1px var(--paper-accent); text-underline-offset: 0.25em; }
+a.piece-head .piece-title, .has-video :is(b, .latin) { text-decoration-line: underline; text-decoration-thickness: max(1px, 0.07em); text-decoration-color: var(--paper-accent); text-underline-offset: 0.25em; }
 .has-video :is(b, .latin) { text-decoration-color: currentColor; }
 .piece-head[aria-current] { background: var(--paper-card); box-shadow: inset 3px 0 0 var(--paper-accent); }
 .piece-performers { display: flex; flex-wrap: wrap; gap: 0 0.8rem; padding: 0 0.6rem 0.15rem; color: var(--paper-muted); font-size: 1rem; }
@@ -754,7 +754,7 @@ a.piece-head .piece-title, .has-video :is(b, .latin) { text-decoration: underlin
   .show-more { grid-area: 1 / 2; }
   .show-row:not(:has(.video-card)) { grid-template-columns: minmax(0, 1fr); }
   .show-row > .videos:empty { display: none; }
-  /* 第一行只有曲名和播放，第二行是演出者、曲譜、專輯 */
+  /* 第一行只有曲名，第二行是演出者、曲譜、專輯 */
   .pieces > li:has(.piece-row) { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(50%); }
   .piece-row { display: contents; }
   .piece-row .piece-head { grid-column: 1 / -1; padding-bottom: 0; }
