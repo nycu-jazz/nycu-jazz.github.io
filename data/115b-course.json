@@ -12,7 +12,7 @@
   ],
   "schedule": [
     {"weeks": "1–3", "title": "從五度圈找到 Swing 的律動", "text": "用鍵盤彈三和弦與七和弦，沿著五度圈換調，練習搖擺的重音。"},
-    {"weeks": "4–7", "title": "大調與小調的 II–V–I", "text": "從兩個音的和聲配置開始，為〈Fly Me to the Moon〉伴奏，再從〈So What〉採譜，試著寫出自己的樂句。", "lab": "voicing", "practice": "練習和聲配置"},
+    {"weeks": "4–7", "title": "大調與小調的 ii–V–I", "text": "從兩個音的和弦配置（voicing）開始，為〈Fly Me to the Moon〉伴奏，再從〈So What〉採譜，試著寫出自己的樂句。", "lab": "voicing", "practice": "練習和弦配置"},
     {"weeks": "8–9", "title": "用〈Blue Bossa〉練合奏", "text": "把 Bossa Nova 的鼓點、三音和聲與藍調即興放進同一首曲子，聽彼此怎麼接拍。", "lab": "rhythm", "practice": "練習 Bossa Nova 鼓點"},
     {"weeks": "10–12", "title": "音階、低音線與三拍子", "text": "用〈Night and Day〉練旋律小音階，為〈Autumn Leaves〉走低音，再試試三拍子的 Swing。", "lab": "scales", "practice": "練習和弦配音階"},
     {"weeks": "13–16", "title": "分組排練與期末發表", "text": "各組自選爵士標準曲，安排每個人的即興段落。第 15 週課堂綜合測驗，第 16 週登台演出。"},

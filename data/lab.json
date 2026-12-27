@@ -1,13 +1,13 @@
 {
   "cards": [
-    {"slug": "rhythm", "title": "常用節奏 Pattern", "desc": "經典 Swing、BossaNova、Jazz Waltz 的節奏"},
-    {"slug": "bass", "title": "About Bass", "desc": "Bass in one、Bass in two、Bass in four(Walking bass)", "wip": true},
-    {"slug": "major-ii-v-i", "title": "大調 II-V-I 進行", "desc": "大調 II-V-I 的 two-note, three-note voicing", "wip": true},
-    {"slug": "major-improv", "title": "大調旋律即興", "desc": "如題ww", "wip": true},
-    {"slug": "minor-ii-v-i", "title": "小調II-V-I 進行", "desc": "小調 II-V-I 的 two-note, three-note voicing", "wip": true},
-    {"slug": "minor-improv", "title": "小調旋律即興", "desc": "V7 要配 altered、ii 級用 Dorian：先用問答練判斷，再跟著伴奏樂隊即興。", "wip": true},
-    {"slug": "scales", "title": "和弦配音階", "desc": "V7 要配 altered、ii 級用 Dorian：先用問答練判斷，再跟著伴奏樂隊即興。"},
-    {"slug": "voicing", "title": "Voicing", "desc": "2 note、3 note、4 note、2 hand 4 note：在鍵盤上看、聽，再自己按出來。"}
+    {"slug": "rhythm", "status": "完成", "title": "Bossa Nova 節奏", "desc": "先跟著鼓譜打出切分節奏，再加上 Hi-hat 和大鼓。打完看每個聲部的準確率，找出容易搶拍或拖拍的地方。"},
+    {"slug": "bass", "title": "貝斯走法", "desc": "跟著鼓點換音，一步步練到 Walking Bass。", "wip": true},
+    {"slug": "major-ii-v-i", "title": "大調 ii–V–I", "desc": "在 C 大調裡，試著用最小的動作換和弦。", "wip": true},
+    {"slug": "major-improv", "title": "大調旋律即興", "desc": "在大調和弦進行中，用和弦音當落點，把短句連成旋律。", "wip": true},
+    {"slug": "minor-ii-v-i", "title": "小調 ii–V–i", "desc": "從半減七和弦經過屬七和弦，回到小調主和弦。", "wip": true},
+    {"slug": "minor-improv", "title": "小調旋律即興", "desc": "跟著小調 ii–V–i，練習把屬七和弦的變化音帶回主和弦。", "wip": true},
+    {"slug": "scales", "status": "試用版", "title": "和弦配音階", "desc": "看和弦要往哪裡走，選出適合的音階。跟著伴奏即興，把樂句落在和弦音上。"},
+    {"slug": "voicing", "status": "試用版", "title": "和弦配置（voicing）", "desc": "比較同一個和弦的不同按法，聽三度音和七度音怎麼銜接。從兩個音練到雙手四個音。"}
   ],
 
   "rhythms": [
