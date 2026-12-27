@@ -280,6 +280,8 @@ if (nameTools) {
   const plain = (text) => text.toLowerCase().replaceAll("’", "'").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
   const filter = () => {
+    // 手動展開曲目下的演出者不會改網址，仍需讓前進和返回記得此狀態。
+    if (showPeople && !history.state?.showPeople) history.replaceState({ ...history.state, showPeople }, "");
     const query = plain(search.value.trim());
     let tuneCount = 0;
     for (const { item, versions } of tunes) {
@@ -352,6 +354,7 @@ if (nameTools) {
     }
   };
   // 網址跟著條件變，搜尋結果可以分享，也能用上一頁回來
+  let filteredSearch = location.search;
   const update = () => {
     filter();
     const next = new URLSearchParams();
@@ -361,7 +364,8 @@ if (nameTools) {
     const text = next.toString();
     // 看曲目時不留著某個人的錨點，重新整理才不會跳回演出者
     const hash = view === "tunes" && !search.value.trim() ? "" : location.hash;
-    history.replaceState(null, "", location.pathname + (text ? `?${text}` : "") + hash);
+    history.replaceState({ showPeople }, "", location.pathname + (text ? `?${text}` : "") + hash);
+    filteredSearch = location.search;
   };
   search.addEventListener("input", () => { showPeople = false; update(); });
   form.addEventListener("submit", (event) => { event.preventDefault(); search.blur(); });
@@ -376,8 +380,24 @@ if (nameTools) {
       else link.removeAttribute("aria-current");
     }
   };
-  addEventListener("hashchange", () => {
+  // 在另一個錨點修改條件後，上一頁／下一頁要先還原清單，瀏覽器才能回到閱讀位置。
+  addEventListener("popstate", (event) => {
+    if (location.search === filteredSearch) return;
+    filteredSearch = location.search;
+    const saved = new URLSearchParams(filteredSearch);
+    const code = saved.get("term");
+    term = buttons.some((button) => button.dataset.term === code) ? code : "";
+    const peopleTarget = location.hash.startsWith("#p-") || location.hash === "#names";
+    showPeople = event.state?.showPeople ?? peopleTarget;
+    view = saved.get("view") === "people" || peopleTarget ? "people" : "tunes";
+    search.value = saved.get("q") || "";
+    filter();
     mark();
+  });
+  addEventListener("hashchange", (event) => {
+    mark();
+    // 返回不同的查詢時保留原本的條件，即使錨點在空結果中不可見。
+    if (new URL(event.oldURL).search !== location.search) return;
     // 在這一頁直接換成某個人的連結時，切到演出者並清掉擋住他的條件
     const links = location.hash === "#names" ? [document.querySelector("#names")] : [...document.querySelectorAll(".name-list a[aria-current]")];
     const visible = () => links.some((link) => link.getClientRects().length);
