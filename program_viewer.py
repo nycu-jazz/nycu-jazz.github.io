@@ -64,11 +64,13 @@ def dialog():
 </dialog>'''
 
 
-def sheet_buttons(slug, title):
-    title = escape(title)
-    return (f'<span class="piece-sheets">'
-            f'<button type="button" class="viewer-trigger score-trigger" data-image="score-{slug}" aria-haspopup="dialog" aria-label="{title} · 曲譜">曲譜</button>'
-            f'<button type="button" class="viewer-trigger album-trigger" data-image="cover-{slug}" aria-haspopup="dialog" aria-label="{title} · 專輯">專輯</button></span>')
+def card_heading(slug, piece, root, number, title, play):
+    caption = escape(piece["title"])
+    image = f'<img src="{escape(root + piece["album"]["cover"])}" alt="" width="56" height="56">'
+    cover = cover_button(slug, piece["title"], image)
+    score = (f'<button type="button" class="viewer-trigger score-trigger" data-image="score-{slug}" '
+             f'aria-controls="score-dialog" aria-haspopup="dialog" aria-label="{caption} · 曲譜">{title}</button>')
+    return f'<div class="card-heading">{number}{cover}{score}{play}</div>'
 
 
 def render(program, details, root, semester):

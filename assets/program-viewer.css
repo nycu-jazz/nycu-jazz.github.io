@@ -1,3 +1,79 @@
+/* 有曲譜的節目單 */
+.album-hero .wrap, .concert-recording .wrap, .concert-photo, .program-preview ~ .section .split { max-width: 72rem; }
+.album-hero .concert-layout { align-items: center; }
+.album-hero .concert-layout .concert-copy { align-self: center; }
+.album-hero .concert-kicker { margin-top: 0; gap: 0.25rem 1rem; color: var(--brass); font-size: 1rem; }
+.album-hero .concert-kicker span { display: inline-block; }
+.album-hero .concert-kicker a { color: var(--muted); font-size: 0.875rem; }
+.album-hero h1 { margin-top: 0.65rem; font-size: clamp(3rem, 6.6vw, 5.9rem); font-weight: 500; line-height: 1.12; letter-spacing: 0.035em; }
+.album-hero .concert-term { margin-top: 0.55rem; color: var(--muted); }
+.album-hero .concert-date { margin-block: 1.15rem 0.85rem; }
+.album-hero .concert-day { color: var(--brass); font-size: clamp(3.1rem, 6vw, 5rem); line-height: 1.03; }
+.album-hero .concert-weekday { font-size: 0.9375rem; }
+.album-hero .concert-facts { gap: 0.4rem; padding-top: 0.85rem; border-top: 1px solid var(--line); }
+.album-hero .concert-facts dt { color: var(--brass); font-size: 0.875rem; }
+.album-hero .concert-facts dd { font-weight: 400; }
+.album-hero .concert-actions .btn { padding-inline: 0.8rem; }
+.album-hero .album-grid { margin: 0; }
+.album-grid--ten { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: dense; }
+.album-grid--ten li:first-child { grid-area: 1 / 1 / span 2 / span 2; }
+.album-grid--ten li:last-child { grid-area: 3 / 3 / span 2 / span 2; }
+.album-grid .cover-trigger:hover img { transform: scale(1.055); }
+
+.program-preview { padding-block: clamp(1.5rem, 5vw, 4rem); background: #eee6d4; }
+.program-preview .wrap { max-width: 1106px; padding-inline: 28px; }
+.program-preview h2 { font-size: clamp(27px, 4vw, 37px); }
+.program-preview .pieces {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 23px;
+  border: 0;
+}
+.program-preview .pieces > li {
+  --indent: 31px;
+  padding: 14px 16px;
+  background: #f9f3e6;
+  border: 1px solid #d6c6a7;
+  scroll-margin-top: 1rem;
+}
+.card-heading { display: grid; grid-template-columns: 20px 56px minmax(0, 1fr) auto; gap: 11px; align-items: start; }
+.card-heading .piece-number { font: 15px/1.5 Georgia, serif; }
+.card-heading button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.card-heading .score-trigger { min-width: 0; align-self: center; justify-self: start; }
+.card-heading .score-trigger:hover .piece-title { text-decoration: underline; text-underline-offset: 3px; }
+.card-heading .piece-title { font-size: 20px; line-height: 1.15; }
+.card-heading .piece-name small { margin-top: 3px; font-size: 12px; }
+.card-heading .cover-trigger img { width: 100%; height: auto; border: 1px solid var(--paper-line); }
+.card-heading .piece-head {
+  align-self: center;
+  justify-content: center;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--paper-accent);
+  background: radial-gradient(circle, transparent 48%, var(--paper-line) 49% 52%, transparent 53%);
+}
+.card-heading .piece-head::before { content: ""; border: 5px solid transparent; border-left: 8px solid; border-right: 0; margin-left: 2px; }
+.card-heading .piece-head:is(:hover, [aria-current]) { color: var(--paper-card); background: var(--paper-accent); box-shadow: none; }
+.program-preview .piece-performers { margin: 8px 0 0 var(--indent); padding: 0; gap: 0 10px; font-size: 14px; line-height: 1.65; }
+.program-preview .musician { min-height: 24px; }
+.program-preview .piece-performers small, .program-preview .piece-note { font-size: 12px; }
+.concert-recording h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 300; margin-bottom: 1rem; }
+.concert-recording .stage-player { position: static; background: none; margin: 0; padding: 0; }
+.concert-recording .stage-now, .concert-recording .stage-source { color: var(--muted); }
+.concert-photo .group-photo img { aspect-ratio: 4 / 3; }
+.concert-photo { padding-bottom: 2rem; }
+@media (max-width: 700px) {
+  .program-preview .wrap { padding-inline: 15px; }
+  .program-preview .pieces { grid-template-columns: 1fr; }
+  .program-preview .pieces > li { --indent: 27px; padding: 13px; }
+  .card-heading { grid-template-columns: 19px 44px minmax(0, 1fr) auto; gap: 8px; }
+  .card-heading .piece-title { font-size: 18px; }
+  .program-preview .musician { min-height: 29px; }
+}
+
 .album-grid .cover-trigger { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; background: var(--surface); overflow: hidden; cursor: pointer; }
 .album-grid .cover-trigger:hover img { transform: scale(1.055); }
 .album-grid .cover-trigger:focus-visible { position: relative; z-index: 1; }
