@@ -279,9 +279,12 @@ if (nameTools) {
   // 直引號也找得到彎引號的曲名，é 打成 e 也可以
   const plain = (text) => text.toLowerCase().replaceAll("’", "'").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
+  // 手動展開曲目下的演出者不會改網址，仍需讓前進和返回記得此狀態。
+  const rememberPeople = () => {
+    if (history.state?.showPeople !== showPeople) history.replaceState({ ...history.state, showPeople }, "");
+  };
   const filter = () => {
-    // 手動展開曲目下的演出者不會改網址，仍需讓前進和返回記得此狀態。
-    if (showPeople && !history.state?.showPeople) history.replaceState({ ...history.state, showPeople }, "");
+    rememberPeople();
     const query = plain(search.value.trim());
     let tuneCount = 0;
     for (const { item, versions } of tunes) {
@@ -372,6 +375,8 @@ if (nameTools) {
   termSelect.addEventListener("change", () => { term = termSelect.value; update(); });
   for (const button of buttons) button.addEventListener("click", () => { term = button.dataset.term; update(); });
   for (const button of views) button.addEventListener("click", () => { view = button.dataset.view; update(); });
+  // 跨頁返回時沿用當時的展開或收合狀態，新連結才用預設值。
+  showPeople = history.state?.showPeople ?? showPeople;
   filter();
 
   const mark = () => {
@@ -382,7 +387,15 @@ if (nameTools) {
   };
   // 在另一個錨點修改條件後，上一頁／下一頁要先還原清單，瀏覽器才能回到閱讀位置。
   addEventListener("popstate", (event) => {
-    if (location.search === filteredSearch) return;
+    // 同一組查詢也可能有收合和展開兩筆紀錄。新錨點交給 hashchange。
+    if (location.search === filteredSearch) {
+      // 同頁的人名連結也可能來自曲目分頁，保留使用者當時的分頁。
+      if (event.state?.showPeople != null && event.state.showPeople !== showPeople) {
+        showPeople = event.state.showPeople;
+        filter();
+      }
+      return;
+    }
     filteredSearch = location.search;
     const saved = new URLSearchParams(filteredSearch);
     const code = saved.get("term");
@@ -396,8 +409,10 @@ if (nameTools) {
   });
   addEventListener("hashchange", (event) => {
     mark();
-    // 返回不同的查詢時保留原本的條件，即使錨點在空結果中不可見。
-    if (new URL(event.oldURL).search !== location.search) return;
+    // 舊錨點不應覆蓋剛還原的條件或收合狀態。
+    if (new URL(event.oldURL).search !== location.search || history.state?.showPeople != null) return;
+    // 點已可見的姓名不會再篩選，也要記下新錨點的展開狀態。
+    rememberPeople();
     // 在這一頁直接換成某個人的連結時，切到演出者並清掉擋住他的條件
     const links = location.hash === "#names" ? [document.querySelector("#names")] : [...document.querySelectorAll(".name-list a[aria-current]")];
     const visible = () => links.some((link) => link.getClientRects().length);
