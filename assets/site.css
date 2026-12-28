@@ -659,7 +659,7 @@ a.piece-head .piece-title, .has-video :is(b, .latin) { text-decoration-line: und
 .term-filter [aria-pressed="true"] { border-color: var(--brass); background: var(--brass); color: #000; font-weight: 500; }
 .term-filter [aria-pressed="true"]:hover { color: #000; }
 .roster-tools [role="status"]:empty { display: none; }
-.roster-tools [role="status"] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; min-height: 1.75em; margin-top: 0.75rem; color: var(--muted); font-size: 0.9375rem; }
+.roster-tools [role="status"] { display: flex; flex-wrap: wrap; overflow-wrap: anywhere; align-items: center; gap: 0.75rem 1rem; min-height: 1.75em; margin-top: 0.75rem; color: var(--muted); font-size: 0.9375rem; }
 .term-group { margin-top: 1.5rem; }
 .term-group h3 { padding-bottom: 0.25rem; border-bottom: 1px solid var(--line-strong); font: 300 1.75rem/1.3 var(--display); font-variant-numeric: lining-nums; }
 .term-group h3 small { color: var(--muted); font: 400 0.9375rem var(--body); }
