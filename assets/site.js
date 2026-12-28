@@ -263,8 +263,8 @@ if (nameTools) {
   }));
   const params = new URLSearchParams(location.search);
   let term = buttons.some((button) => button.dataset.term === params.get("term")) ? params.get("term") : "";
-  let showPeople = false;
-  let view = params.get("view") === "people" || location.hash.startsWith("#p-") || location.hash === "#names" ? "people" : "tunes";
+  let showPeople = location.hash.startsWith("#p-") || location.hash === "#names";
+  let view = params.get("view") === "people" || showPeople ? "people" : "tunes";
   search.value = params.get("q") || "";
   nameTools.hidden = false;
   // 曲目先只列哪幾屆演過，要比較陣容時再列出姓名。搜尋結果一律列出。
@@ -334,7 +334,12 @@ if (nameTools) {
       more.type = "button";
       more.className = "btn";
       more.textContent = `看演過的 ${people.size} 人`;
-      more.addEventListener("click", () => { showPeople = true; filter(); sections.people.scrollIntoView({ block: "start" }); });
+      more.addEventListener("click", () => {
+        showPeople = true;
+        filter();
+        sections.people.scrollIntoView({ block: "start" });
+        sections.people.querySelector(".name-list li:not([hidden]) a")?.focus({ preventScroll: true });
+      });
       status.append(more);
     }
     if (query && !counts.length) {
@@ -383,6 +388,7 @@ if (nameTools) {
     const visible = () => links.some((link) => link.getClientRects().length);
     if (!links.length || visible()) return;
     view = "people";
+    showPeople = true;
     update();
     if (!visible()) {
       search.value = term = "";
